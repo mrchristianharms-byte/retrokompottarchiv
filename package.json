@@ -5,11 +5,13 @@
   "devDependencies": {
     "@fission-ai/openspec": "^2.4.2",
     "astro": "^7.5.3",
-    "purecss": "3.1.0"
+    "purecss": "3.1.0",
+    "rss-parser": "3.13.0"
   },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "import:retrokompott": "node src/importers/retrokompott-rss.mjs",
     "openspec": "openspec"
   },
   "allowScripts": {
