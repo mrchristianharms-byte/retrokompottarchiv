@@ -25,32 +25,33 @@ function nonempty(value) {
   return typeof value === 'string' && value.trim() !== '';
 }
 
-function validEpisode(episode) {
+function validEpisode(episode, allowMissingAudio = false) {
   return episode && nonempty(episode.guid) && nonempty(episode.title)
     && typeof episode.publishedAt === 'string' && Number.isFinite(Date.parse(episode.publishedAt))
-    && typeof episode.description === 'string' && validUrl(episode.audioUrl)
+    && typeof episode.description === 'string'
+    && (validUrl(episode.audioUrl) || (allowMissingAudio && episode.audioUrl === undefined))
     && Array.isArray(episode.chapters) && episode.chapters.every(chapter =>
       chapter && Number.isSafeInteger(chapter.startSeconds) && chapter.startSeconds >= 0
       && nonempty(chapter.title));
 }
 
-export function normalizeRssEpisode(item, chapters) {
+export function normalizeRssEpisode(item, chapters, { allowMissingAudio = false } = {}) {
   const episode = {
     guid: item.guid,
     title: item.title,
     publishedAt: item.isoDate,
     description: item.descriptionSnippet ?? '',
-    audioUrl: item.enclosure?.url,
+    ...(item.enclosure?.url === undefined ? {} : { audioUrl: item.enclosure.url }),
     chapters: [...new Map(chapters.map(chapter => [JSON.stringify(chapter), chapter])).values()]
       .sort((a, b) => a.startSeconds - b.startSeconds),
   };
-  if (!validEpisode(episode)) {
+  if (!validEpisode(episode, allowMissingAudio)) {
     throw new Error(`Ungueltige RSS-Episode: ${item.guid ?? item.title ?? '(ohne Kennung)'}`);
   }
   return episode;
 }
 
-async function readArchive(path) {
+async function readArchive(path, allowMissingAudio) {
   let file;
   try {
     file = await open(path, 'r');
@@ -72,7 +73,7 @@ async function readArchive(path) {
   } catch (error) {
     throw new Error(`Ungueltiges JSON in ${path}: ${error.message}`, { cause: error });
   }
-  if (!Array.isArray(episodes) || !episodes.every(validEpisode)
+  if (!Array.isArray(episodes) || !episodes.every(episode => validEpisode(episode, allowMissingAudio))
       || new Set(episodes.map(episode => episode.guid)).size !== episodes.length) {
     throw new Error(`Ungueltige Episodendaten in ${path}`);
   }
@@ -95,21 +96,26 @@ async function writeArchive(path, episodes) {
   }
 }
 
-export async function importRssFeed({ path, url, extractChapters = () => [] }) {
-  const { episodes: existing, modifiedAt } = await readArchive(path);
+export async function importRssFeed({
+  path, url, extractChapters = () => [], transformItem = item => item, allowMissingAudio = false,
+  redirect = 'follow',
+}) {
+  const { episodes: existing, modifiedAt } = await readArchive(path, allowMissingAudio);
   const latest = existing.reduce((date, episode) => Math.max(date, Date.parse(episode.publishedAt)), -Infinity);
   const seen = new Set(existing.map(episode => episode.guid));
   const response = await fetch(url, {
     headers: modifiedAt ? { 'If-Modified-Since': modifiedAt.toUTCString() } : undefined,
     signal: AbortSignal.timeout(30_000),
+    redirect,
   });
   if (response.status === 304 && modifiedAt) return 0;
-  if (!response.ok) throw new Error(`RSS-Abruf fehlgeschlagen: HTTP ${response.status} (${url})`);
+  if (!response.ok) throw new Error(`RSS-Abruf fehlgeschlagen: HTTP ${response.status}`);
 
   const added = [];
-  for (const item of await parseFeed(await response.text())) {
+  for (const rawItem of await parseFeed(await response.text())) {
+    const item = transformItem(rawItem);
     if (seen.has(item.guid)) continue;
-    const episode = normalizeRssEpisode(item, extractChapters(item));
+    const episode = normalizeRssEpisode(item, extractChapters(item), { allowMissingAudio });
     if (Date.parse(episode.publishedAt) < latest) continue;
     seen.add(episode.guid);
     added.push(episode);

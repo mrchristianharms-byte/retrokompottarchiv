@@ -1,3 +1,7 @@
 node_modules/
 .astro/
 /docs/
+.env
+/src/data/retrokompott-patreon-public.json
+/src/data/retrokompott-patreon-themen.json
+/src/data/.rss-import-*/

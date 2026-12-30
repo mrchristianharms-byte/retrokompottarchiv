@@ -12,6 +12,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "import:retrokompott": "node src/importers/retrokompott-rss.mjs",
+    "import:patreon": "node --env-file-if-exists=.env src/importers/patreon-rss.mjs",
     "openspec": "openspec"
   },
   "allowScripts": {
