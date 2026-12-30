@@ -27,6 +27,22 @@ Für den privaten Patreon-Feed eine `.env` im Projektstamm mit `PATREON_RSS_URL=
 
 Die manuell gepflegten Themensummen in `src/data/retrokompott-patreon-themen.json` bleiben ebenfalls lokal und werden beim Import nicht automatisch aktualisiert.
 
+## YouTube-Metadaten importieren
+
+In der lokalen `.env` `YOUTUBE_KANAL=<YouTube-Handle-oder-Kanal-URL>` und für den bevorzugten Abruf über die offizielle YouTube Data API `GOOGLE_YT_DATA_API_KEY=<API-Schlüssel>` setzen. Die `.env` wird nicht eingecheckt. Ohne Schlüssel werden als Alternative öffentliche YouTube-Seiten verwendet; nach einem API-Fehler erfolgt kein automatischer Wechsel.
+
+```sh
+npm run import:youtube
+```
+
+Für den anonymen Fallback den Schlüssel beim Aufruf ausdrücklich leer setzen:
+
+```sh
+GOOGLE_YT_DATA_API_KEY='' npm run import:youtube
+```
+
+Der Import speichert öffentliche Videometadaten in `src/data/youtube-videos.json` und Playlists mit Videozuordnungen in `src/data/youtube-playlists.json`. Die JSON-Dateien können versioniert werden. Weitere Läufe laden Details nur für neue Video-IDs. Ohne neue Videos werden Playlists nicht erneut abgerufen; mit neuen Videos werden Playlist-Kandidaten durchsucht, bis die IDs gefunden sind. Dadurch können Änderungen älterer Videos, unabhängige Playlist-Änderungen und weitere Playlist-Zuordnungen eines bereits gefundenen Videos fehlen. Die anonyme Quelle verwendet inoffizielle YouTube-Schnittstellen und kann sich ändern oder Anfragen begrenzen.
+
 ## development
 
 Wird komplett per Github Copilot und OpenSpec gemacht, Skillaufrufe direkt in VS Code.
