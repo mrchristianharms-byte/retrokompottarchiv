@@ -1,0 +1,313 @@
+{
+  "musicPatterns": [
+    "^titelmusik\\b",
+    "^pausenmusik\\b",
+    "^musik\\s*[:–-]"
+  ],
+  "rubrics": [
+    {
+      "name": "Retro Talk",
+      "patterns": [
+        "^retro\\s*talk\\b(?!.*\\binterview\\b)",
+        "^spielenews\\s+von\\s+and[yi]\\b",
+        "^magisthans\\s*spielekiste\\b",
+        "^bfg\\b",
+        "^findet\\s+schatz\\b",
+        "^stundenglas\\s+part\\s*\\d",
+        "^spectrum\\s+news\\b",
+        "^(?:best\\s+of\\s+)?video\\s*stammtisch\\b",
+        "^(?:einspieler\\s*[:–-]?\\s*)?auspackaudio\\b"
+      ],
+      "subrubrics": [
+        {
+          "name": "Neu in der Sammlung",
+          "patterns": ["\\bneu\\s+(?:in\\s+der|i\\.\\s*d\\.)\\s+sammlung\\b"]
+        },
+        {
+          "name": "Treasure Hunt",
+          "patterns": ["\\btreasure\\s*hunt\\b"]
+        },
+        {
+          "name": "Pretty Old Pixel",
+          "patterns": ["\\bpretty\\s+old\\s+pixel\\b", "\\bpop\\b"]
+        },
+        {
+          "name": "Findet Schatz",
+          "patterns": ["\\bfindet\\s+schatz\\b", "\\bstundenglas\\s+part\\s*\\d"]
+        },
+        {
+          "name": "BFG",
+          "patterns": ["\\bbfg\\b"]
+        },
+        {
+          "name": "Spectrum News",
+          "patterns": ["\\bspectrum\\s+(?:news|spiele)\\b"]
+        },
+        {
+          "name": "Spielenews von Andy",
+          "patterns": ["\\bspielenews\\s+von\\s+and[yi]\\b", "\\bmagisthans\\s*spielekiste\\b"]
+        },
+        {
+          "name": "Videostammtisch",
+          "patterns": ["\\bvideo\\s*stammtisch\\b"]
+        },
+        {
+          "name": "Retro Stories",
+          "patterns": ["\\bretro\\s*stories\\b"]
+        },
+        {
+          "name": "Auspackaudio",
+          "patterns": ["\\bauspackaudio\\b"]
+        },
+        {
+          "name": "Dungeon Crawler Game Jam",
+          "patterns": ["\\bdungeon\\s*crawler\\s+(?:game\\s+)?jam\\b"]
+        }
+      ]
+    },
+    {
+      "name": "Interview",
+      "patterns": ["^retro\\s*talk\\b.*\\binterview\\b"],
+      "subrubrics": []
+    },
+    {
+      "name": "Retro Facts",
+      "patterns": [
+        "^retro\\s*facts\\b(?!\\s*[:–-]?\\s*werbung\\b)",
+        "^das\\s+thema\\s*[-:–]?\\s*(?:c64\\s+)?film(?:um|un)setzungen?\\b"
+      ],
+      "requireSubrubric": true,
+      "subrubrics": [
+        {
+          "name": "Origin",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?origin\\b"]
+        },
+        {
+          "name": "Cinemaware",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?cinemaware\\b"]
+        },
+        {
+          "name": "LucasArts",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?lucasarts\\b"]
+        },
+        {
+          "name": "Sid Meier",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?sid\\s+meier\\b"]
+        },
+        {
+          "name": "Dt. Firmen",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?(?:dt\\.?|deutsche[nr]?)\\s+(?:spiele)?firmen\\b"]
+        },
+        {
+          "name": "Filmumsetzungen",
+          "patterns": [
+            "^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?(?:c64\\s+)?film(?:um|un)setzungen?\\b",
+            "^das\\s+thema\\s*[-:–]?\\s*(?:c64\\s+)?film(?:um|un)setzungen?\\b"
+          ]
+        },
+        {
+          "name": "PC's im Wandel",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?pc['’]?s?\\s+im\\s+wandel\\b"]
+        },
+        {
+          "name": "Int. Wirtschaft",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?(?:int\\.?|internationale[nr]?)\\s+wirtschaft\\b"]
+        },
+        {
+          "name": "Rainbow Arts",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?rainbow\\s+arts\\b"]
+        },
+        {
+          "name": "SNES",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?snes\\b"]
+        },
+        {
+          "name": "LYNX",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?lynx\\b"]
+        },
+        {
+          "name": "SIM X",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?sim\\s*x\\b"]
+        },
+        {
+          "name": "Das ASM Jahr",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?(?:das\\s+)?asm\\b"]
+        },
+        {
+          "name": "Dreamcast",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?dream(?:cast|cats)\\b"]
+        },
+        {
+          "name": "Sega Saturn",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?sega\\s+saturn\\b"]
+        },
+        {
+          "name": "Skurrile Hardware",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?(?:nachschlag\\s+)?skurrile\\s+hardware\\b"]
+        },
+        {
+          "name": "Mega Drive",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?(?:sega\\s+)?mega\\s*drive\\b"]
+        },
+        {
+          "name": "CPC",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?cpc\\b"]
+        },
+        {
+          "name": "Franzoesische Spiele",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?franz(?:ö|oe|o)sische\\s+spiele\\b"]
+        },
+        {
+          "name": "Amiga Jumpn Runs",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?amiga\\s+jump\\s*['’]?n['’]?\\s*runs?\\b"]
+        },
+        {
+          "name": "Die C16 Familie",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?(?:die\\s+)?c16\\s+familie\\b"]
+        },
+        {
+          "name": "C64 unpublished",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?c64\\s+(?:unver(?:ö|oe)ffentlicht|unpublished)\\b"]
+        },
+        {
+          "name": "Filme zu Spiele",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?filme?\\s+zu\\s+(?:computer)?spielen?\\b"]
+        },
+        {
+          "name": "Metroidvanias",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?metroidvanias?\\b"]
+        },
+        {
+          "name": "MSX",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?msx\\b"]
+        },
+        {
+          "name": "C64 Marathon",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?c64\\s+marathon\\b"]
+        },
+        {
+          "name": "Legend Entertainment",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?legend\\s+entertainment\\b"]
+        },
+        {
+          "name": "Besondere Handhelds",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?besondere\\s+handhelds?\\b"]
+        },
+        {
+          "name": "DDR Computer",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?ddr\\s+computer\\b"]
+        },
+        {
+          "name": "C64 Discmags",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?c64\\s+disc\\s*mags?\\b"]
+        },
+        {
+          "name": "Arcade",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?(?:dos\\s+)?arcades?\\b"]
+        },
+        {
+          "name": "Artventure",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?artventures?\\b"]
+        },
+        {
+          "name": "XBOX",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?xbox\\b"]
+        },
+        {
+          "name": "N64",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?n64\\b"]
+        },
+        {
+          "name": "Sharp MZ",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?sharp\\s*mz\\b"]
+        },
+        {
+          "name": "Vectrex",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?vectrex\\b"]
+        },
+        {
+          "name": "Chris Sawyer",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?chris\\s+sawyer\\b"]
+        },
+        {
+          "name": "Geheimtipps",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?(?:[\\p{L}\\p{N}'’\\-]+\\s+){0,3}geheimtipps\\b"]
+        },
+        {
+          "name": "Sir-Tech",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?sir[\\s-]*tech\\b"]
+        },
+        {
+          "name": "Danielle Bunten",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?danielle\\s+bunten\\b"]
+        },
+        {
+          "name": "Tetris",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?tetris\\b"]
+        },
+        {
+          "name": "Sammeln",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?sammeln\\b"]
+        },
+        {
+          "name": "Epyx",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?epyx\\b"]
+        },
+        {
+          "name": "Tele Match",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?tele\\s*match\\b"]
+        },
+        {
+          "name": "Low Cost Hits",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?low\\s*cost\\s+hits?\\b"]
+        },
+        {
+          "name": "Davilex",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?davilex\\b"]
+        },
+        {
+          "name": "Happy Computer",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?happy\\s+computer\\b"]
+        },
+        {
+          "name": "Oliver Twins",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?oliver\\s+twins\\b"]
+        },
+        {
+          "name": "Maniac",
+          "patterns": ["^retro\\s*facts\\s*[:–-]?\\s*(?:(?:das\\s+)?thema\\s*[-:–]?\\s*)?maniac\\b"]
+        }
+      ]
+    },
+    {
+      "name": "Retro Quickie",
+      "patterns": ["^retro\\s*quickies?\\b"],
+      "subrubrics": [
+        {
+          "name": "Zeitsprung",
+          "patterns": ["\\bzeitsprung\\b"]
+        }
+      ]
+    },
+    {
+      "name": "Retro Play",
+      "patterns": ["^retro\\s*play\\b"],
+      "subrubrics": []
+    },
+    {
+      "name": "Retro News",
+      "patterns": ["^retro\\s*news\\b"],
+      "subrubrics": []
+    },
+    {
+      "name": "Retro Mysteries",
+      "patterns": ["^retro\\s*myster(?:y|ies)\\b"],
+      "subrubrics": []
+    },
+    {
+      "name": "Retro Mail",
+      "patterns": ["^retro\\s*mail\\b"],
+      "subrubrics": []
+    }
+  ]
+}

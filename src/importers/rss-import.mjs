@@ -25,23 +25,41 @@ function nonempty(value) {
   return typeof value === 'string' && value.trim() !== '';
 }
 
+export function parseDurationSeconds(value) {
+  const text = typeof value === 'string' ? value.trim() : typeof value === 'number' ? String(value) : '';
+  const match = /^(?:(?:(\d+):)?(\d+):)?(\d+)$/.exec(text);
+  if (!match) return undefined;
+  const [hours, minutes, seconds] = match.slice(1).map(part => Number(part ?? 0));
+  const higherUnit = match[1] !== undefined || match[2] !== undefined;
+  if (higherUnit && (seconds > 59 || (match[1] !== undefined && minutes > 59))) return undefined;
+  const total = (hours * 60 + minutes) * 60 + seconds;
+  return Number.isSafeInteger(total) && total > 0 ? total : undefined;
+}
+
+function validDuration(value) {
+  return value === undefined || (Number.isSafeInteger(value) && value > 0);
+}
+
 function validEpisode(episode, allowMissingAudio = false) {
   return episode && nonempty(episode.guid) && nonempty(episode.title)
     && typeof episode.publishedAt === 'string' && Number.isFinite(Date.parse(episode.publishedAt))
     && typeof episode.description === 'string'
     && (validUrl(episode.audioUrl) || (allowMissingAudio && episode.audioUrl === undefined))
+    && validDuration(episode.durationSeconds)
     && Array.isArray(episode.chapters) && episode.chapters.every(chapter =>
       chapter && Number.isSafeInteger(chapter.startSeconds) && chapter.startSeconds >= 0
       && nonempty(chapter.title));
 }
 
 export function normalizeRssEpisode(item, chapters, { allowMissingAudio = false } = {}) {
+  const durationSeconds = parseDurationSeconds(item.itunes?.duration);
   const episode = {
     guid: item.guid,
     title: item.title,
     publishedAt: item.isoDate,
     description: item.descriptionSnippet ?? '',
     ...(item.enclosure?.url === undefined ? {} : { audioUrl: item.enclosure.url }),
+    ...(durationSeconds === undefined ? {} : { durationSeconds }),
     chapters: [...new Map(chapters.map(chapter => [JSON.stringify(chapter), chapter])).values()]
       .sort((a, b) => a.startSeconds - b.startSeconds),
   };
@@ -126,4 +144,28 @@ export async function importRssFeed({
     await writeArchive(path, [...existing, ...added]);
   }
   return added.length;
+}
+
+// Explicit backfill: loads the feed unconditionally and only adds missing durations to known GUIDs.
+export async function backfillRssDurations({
+  path, url, transformItem = item => item, allowMissingAudio = false, redirect = 'follow',
+}) {
+  const { episodes } = await readArchive(path, allowMissingAudio);
+  const response = await fetch(url, { signal: AbortSignal.timeout(30_000), redirect });
+  if (!response.ok) throw new Error(`RSS-Abruf fehlgeschlagen: HTTP ${response.status}`);
+  const durations = new Map();
+  for (const rawItem of await parseFeed(await response.text())) {
+    const item = transformItem(rawItem);
+    const durationSeconds = parseDurationSeconds(item.itunes?.duration);
+    if (nonempty(item.guid) && durationSeconds !== undefined) durations.set(item.guid, durationSeconds);
+  }
+  let filled = 0;
+  const updated = episodes.map(episode => {
+    if (episode.durationSeconds !== undefined || !durations.has(episode.guid)) return episode;
+    filled += 1;
+    const { chapters, ...rest } = episode;
+    return { ...rest, durationSeconds: durations.get(episode.guid), chapters };
+  });
+  if (filled) await writeArchive(path, updated);
+  return { filled, missing: updated.filter(episode => episode.durationSeconds === undefined).length };
 }

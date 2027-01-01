@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { importPatreon, normalizePatreonEpisode } from '../src/importers/patreon-rss.mjs';
+import { backfillPatreon, importPatreon, normalizePatreonEpisode } from '../src/importers/patreon-rss.mjs';
 import { importRss } from '../src/importers/retrokompott-rss.mjs';
 import { parseFeed } from '../src/importers/rss-import.mjs';
 
@@ -18,14 +18,14 @@ const initialDate = 'Mon, 09 Sep 2019 20:42:00 +0000';
 const newerDate = 'Tue, 10 Sep 2019 20:42:00 +0000';
 const olderDate = 'Sun, 08 Sep 2019 20:42:00 +0000';
 
-function item(guid, date = initialDate, description = 'Testfolge', audio = 'https://example.test/audio.mp3') {
+function item(guid, date = initialDate, description = 'Testfolge', audio = 'https://example.test/audio.mp3', extra = '') {
   return `<item><guid isPermaLink="false">${guid}</guid><title>Folge ${guid}</title>
     <pubDate>${date}</pubDate><description><![CDATA[${description}]]></description>
-    <enclosure url="${audio.replaceAll('&', '&amp;')}" type="audio/mpeg" length="123"/></item>`;
+    <enclosure url="${audio.replaceAll('&', '&amp;')}" type="audio/mpeg" length="123"/>${extra}</item>`;
 }
 
 function rss(...items) {
-  return `<rss version="2.0"><channel><title>Test</title>${items.join('')}</channel></rss>`;
+  return `<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>Test</title>${items.join('')}</channel></rss>`;
 }
 
 async function setup(t, initialXml) {
@@ -151,4 +151,27 @@ test('auth-Links fehlen bereits nach Konvertierung und dauerhaft in der JSON-Dat
   assert.equal(await importPatreon({ path, url }), 0);
   assert.equal(await readFile(path, 'utf8'), saved);
   await assert.rejects(importRss({ path, url }), /Ungueltige Episodendaten/);
+});
+
+test('Patreon-Rückfüllung ergänzt Laufzeiten ohne auth-Links und folgt keinen Weiterleitungen', async t => {
+  const audio = 'https://example.test/audio?auth=private-audio';
+  const { path, url, state } = await setup(t, rss(item('a', initialDate, 'Testfolge', audio)));
+  assert.equal(await importPatreon({ path, url }), 1);
+  state.xml = rss(item('a', initialDate, 'Testfolge', audio, '<itunes:duration>45:00</itunes:duration>'));
+  assert.deepEqual(await backfillPatreon({ path, url }), { filled: 1, missing: 0 });
+  const saved = await readFile(path, 'utf8');
+  assert.equal(JSON.parse(saved)[0].durationSeconds, 2700);
+  assert.doesNotMatch(saved, /private-audio|auth=/);
+  assert.equal(state.headers.at(-1), undefined);
+
+  const destination = await setup(t, rss(item('a')));
+  state.status = 302;
+  state.location = destination.url;
+  await assert.rejects(backfillPatreon({ path, url }), error => {
+    assert.doesNotMatch(error.message, /test-secret|auth=/);
+    return true;
+  });
+  assert.equal(destination.state.headers.length, 0);
+  assert.equal(await readFile(path, 'utf8'), saved);
+  assert.throws(() => backfillPatreon({ path, url: 'kein-link' }), /PATREON_RSS_URL/);
 });

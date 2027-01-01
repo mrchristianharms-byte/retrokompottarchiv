@@ -43,7 +43,11 @@ export async function importYoutube({
 
 if (import.meta.main) {
   try {
-    await importYoutube();
+    const result = await importYoutube();
+    const pending = result.videos.pendingDurationVideoIds ?? [];
+    if (pending.length) {
+      console.warn(`Warnung: YouTube-Import unvollständig, ${pending.length} Videos ohne gültige Laufzeit stehen aus. Erneut \`npm run import:youtube\` ausführen.`);
+    }
   } catch (error) {
     console.error(`YouTube-Import fehlgeschlagen: ${error.message}`);
     process.exitCode = 1;

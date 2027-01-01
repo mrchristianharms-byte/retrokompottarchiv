@@ -16,8 +16,10 @@ function youtubeFixture(mode) {
     uploads: [['new', 'private', 'unlisted', 'upcoming'], ['old', 'oldest', 'oldest']],
     listings: [['PL0'], ['PL1'], ['PL2']],
     members: { PL0: [['old']], PL1: [['new', 'old'], ['new']], PL2: [['oldest']] },
+    durations: {},
     requests: [],
   };
+  const duration = id => (id in state.durations ? state.durations[id] : 62);
   const records = {
     extra: { date: '2025-01-04T00:00:00Z' },
     new: { date: '2025-01-03T00:00:00Z' },
@@ -77,7 +79,8 @@ function youtubeFixture(mode) {
       const resource = url.pathname.split('/').at(-1);
       if (resource === 'channels') return json({ items: [{ id: 'UCfixture', snippet: { title: 'Fixture' } }] });
       if (resource === 'videos') return json({ items: url.searchParams.get('id').split(',').map(id => ({
-        id, snippet: snippet(id), contentDetails: { duration: 'PT1M2S' },
+        id, snippet: snippet(id),
+        contentDetails: duration(id) === null ? {} : { duration: typeof duration(id) === 'number' ? `PT${duration(id)}S` : duration(id) },
         status: { privacyStatus: records[id]?.privacy ?? 'public' },
       })) });
       const token = url.searchParams.get('pageToken');
@@ -106,7 +109,8 @@ function youtubeFixture(mode) {
       const id = body.videoId;
       return json({
         videoDetails: {
-          videoId: id, title: `Titel ${id}`, shortDescription: `Beschreibung ${id}`, lengthSeconds: '62',
+          videoId: id, title: `Titel ${id}`, shortDescription: `Beschreibung ${id}`,
+          ...(duration(id) === null ? {} : { lengthSeconds: String(duration(id)) }),
           isPrivate: records[id]?.privacy === 'private', isUpcoming: Boolean(records[id]?.upcoming),
         },
         microformat: { playerMicroformatRenderer: {
@@ -436,6 +440,74 @@ for (const mode of ['api', 'scraper']) {
     assert.equal(resumed.playlists.complete, true);
     assert.equal(resumed.playlists.playlists.find(playlist => playlist.id === 'PL1').videos[0].videoId, 'extra');
     assert.equal(JSON.parse(await readFile(options.videosPath, 'utf8')).pendingPlaylistVideoIds, undefined);
+  });
+}
+
+for (const mode of ['api', 'scraper']) {
+  test(`${mode}: Videos ohne gültige Laufzeit bleiben ausstehend und werden später nachgeladen`, async t => {
+    const { state, options } = await setupImporter(t, mode);
+    state.durations = { new: null, old: mode === 'api' ? 'P0D' : 0 };
+    const requestedVideoIds = () => state.requests.flatMap(request => {
+      if (mode === 'api' && request.path.endsWith('/videos')) return new URLSearchParams(request.query).get('id').split(',');
+      return request.body?.videoId ? [request.body.videoId] : [];
+    });
+
+    const first = await importYoutube(options);
+    assert.deepEqual(first.videos.videos.map(video => video.id), ['oldest']);
+    assert.equal(first.videos.complete, false);
+    assert.deepEqual([...first.videos.pendingDurationVideoIds].sort(), ['new', 'old']);
+    assert.ok(first.videos.videos.every(video => Number.isSafeInteger(video.durationSeconds) && video.durationSeconds > 0));
+
+    state.requests.length = 0;
+    state.intercept = request => {
+      const query = new URLSearchParams(request.query);
+      const continuation = mode === 'api'
+        ? request.path.endsWith('/playlistItems') && query.get('pageToken') === 'uploads:1'
+        : request.body?.continuation === 'uploads:1';
+      if (continuation) return new Response('{}', { status: 403 });
+    };
+    await assert.rejects(importYoutube(options), /403/);
+    assert.deepEqual(requestedVideoIds().filter(id => id === 'new' || id === 'old').sort(), ['new', 'old']);
+    const interrupted = JSON.parse(await readFile(options.videosPath, 'utf8'));
+    assert.equal(interrupted.complete, false);
+    assert.deepEqual([...interrupted.pendingDurationVideoIds].sort(), ['new', 'old']);
+    assert.deepEqual(interrupted.videos.map(video => video.id), ['oldest']);
+
+    state.intercept = null;
+    state.durations = {};
+    state.requests.length = 0;
+    const resumed = await importYoutube(options);
+    assert.equal(resumed.videos.complete, true);
+    assert.equal(resumed.videos.pendingDurationVideoIds, undefined);
+    assert.deepEqual(resumed.videos.videos.map(video => video.id), ['new', 'old', 'oldest']);
+    assert.equal(requestedVideoIds().filter(id => id === 'new').length, 1);
+    assert.equal(resumed.playlists.complete, true);
+    assert.deepEqual(resumed.playlists.playlists.find(playlist => playlist.id === 'PL1').videos.map(video => video.videoId),
+      ['new', 'old', 'new']);
+    const saved = JSON.parse(await readFile(options.videosPath, 'utf8'));
+    assert.equal(saved.pendingDurationVideoIds, undefined);
+    assert.equal(saved.pendingPlaylistVideoIds, undefined);
+  });
+
+  test(`${mode}: ausstehende Videos werden auch ohne neue Uploads und hinter dem Grenzdatum erneut geprüft`, async t => {
+    const { state, options } = await setupImporter(t, mode);
+    await importYoutube(options);
+    const cache = JSON.parse(await readFile(options.videosPath, 'utf8'));
+    const oldest = cache.videos.find(video => video.id === 'oldest');
+    oldest.durationSeconds = null;
+    await writeFile(options.videosPath, JSON.stringify(cache));
+
+    state.durations = { oldest: null };
+    const failed = await importYoutube(options);
+    assert.equal(failed.videos.complete, false);
+    assert.deepEqual(failed.videos.pendingDurationVideoIds, ['oldest']);
+    assert.equal(failed.videos.videos.find(video => video.id === 'oldest').title, 'Titel oldest');
+
+    state.durations = {};
+    const fixed = await importYoutube(options);
+    assert.equal(fixed.videos.complete, true);
+    assert.deepEqual(fixed.videos.newVideoIds, ['oldest']);
+    assert.equal(fixed.videos.videos.find(video => video.id === 'oldest').durationSeconds, 62);
   });
 }
 

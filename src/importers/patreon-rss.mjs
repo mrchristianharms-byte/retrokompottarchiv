@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { extractChapters } from './retrokompott-rss.mjs';
-import { importRssFeed, normalizeRssEpisode } from './rss-import.mjs';
+import { backfillRssDurations, importRssFeed, normalizeRssEpisode } from './rss-import.mjs';
 
 const archivePath = fileURLToPath(new URL('../data/retrokompott-patreon-public.json', import.meta.url));
 
@@ -32,22 +32,40 @@ export function normalizePatreonEpisode(item) {
   return normalizeRssEpisode(clean, extractChapters(clean), { allowMissingAudio: true });
 }
 
-export function importPatreon({
-  path = archivePath, url = process.env.PATREON_RSS_URL ?? process.env.PATREON_URL,
-} = {}) {
+function checkedFeedUrl(url) {
   const parsed = typeof url === 'string' ? URL.parse(url) : null;
   if (!parsed || !['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) {
     throw new Error('PATREON_RSS_URL bzw. PATREON_URL fehlt oder ist keine gueltige HTTP(S)-URL.');
   }
+  return url;
+}
+
+export function importPatreon({
+  path = archivePath, url = process.env.PATREON_RSS_URL ?? process.env.PATREON_URL,
+} = {}) {
   return importRssFeed({
-    path, url, extractChapters, transformItem: sanitizePatreonItem, allowMissingAudio: true, redirect: 'error',
+    path, url: checkedFeedUrl(url), extractChapters, transformItem: sanitizePatreonItem, allowMissingAudio: true,
+    redirect: 'error',
+  });
+}
+
+export function backfillPatreon({
+  path = archivePath, url = process.env.PATREON_RSS_URL ?? process.env.PATREON_URL,
+} = {}) {
+  return backfillRssDurations({
+    path, url: checkedFeedUrl(url), transformItem: sanitizePatreonItem, allowMissingAudio: true, redirect: 'error',
   });
 }
 
 if (import.meta.main) {
   try {
-    const added = await importPatreon();
-    console.log(`${added} neue Patreon-Episoden importiert.`);
+    if (process.argv.includes('--backfill-durations')) {
+      const { filled, missing } = await backfillPatreon();
+      console.log(`${filled} Laufzeiten ergänzt, ${missing} Patreon-Episoden weiterhin ohne Laufzeit.`);
+    } else {
+      const added = await importPatreon();
+      console.log(`${added} neue Patreon-Episoden importiert.`);
+    }
   } catch (error) {
     const safeMessage = error.message.match(/^RSS-Abruf fehlgeschlagen: HTTP \d{3}$/)?.[0]
       ?? (error.message.startsWith('PATREON_RSS_URL bzw. PATREON_URL fehlt') ? error.message : 'Abruf oder Verarbeitung fehlgeschlagen.');

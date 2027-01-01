@@ -5,6 +5,7 @@
   "devDependencies": {
     "@fission-ai/openspec": "^2.4.2",
     "astro": "^7.5.3",
+    "entities": "2.2.0",
     "purecss": "3.1.0",
     "rss-parser": "3.13.0"
   },
@@ -14,7 +15,9 @@
     "import:retrokompott": "node src/importers/retrokompott-rss.mjs",
     "import:patreon": "node --env-file-if-exists=.env src/importers/patreon-rss.mjs",
     "import:youtube": "node --env-file-if-exists=.env src/importers/youtube.mjs",
-    "openspec": "openspec"
+    "openspec": "openspec",
+    "aggregate": "node src/aggregator/aggregate.mjs",
+    "aggregate:match": "node src/aggregator/match-pattern.mjs"
   },
   "allowScripts": {
     "fsevents@2.3.3": true

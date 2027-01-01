@@ -21,12 +21,19 @@ export function isoDurationToSeconds(value) {
   return ((days * 24 + hours) * 60 + minutes) * 60 + seconds;
 }
 
+export function validDurationSeconds(value) {
+  return Number.isSafeInteger(value) && value > 0;
+}
+
 export function apiVideoToVideo(item) {
   const { snippet, contentDetails, status } = item ?? {};
   if (!item?.id || !snippet || snippet.liveBroadcastContent === "upcoming" || status?.privacyStatus !== "public") {
     return null;
   }
   const durationSeconds = isoDurationToSeconds(contentDetails?.duration);
+  if (!validDurationSeconds(durationSeconds)) {
+    return { id: item.id, pendingDuration: true };
+  }
   return {
     id: item.id,
     title: snippet.title,

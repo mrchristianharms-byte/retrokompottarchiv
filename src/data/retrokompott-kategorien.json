@@ -1,0 +1,474 @@
+{
+  "description": "Kategorien sind wiederkehrende Reihen inhaltlich gleichartiger Beiträge, unabhängig von Medium und Kanal. Muster gelten ohne Groß-/Kleinschreibung für alle Titel aller Quellen; Playlists ordnen nur YouTube-Versionen zu. Neue Kategorien zuerst mit status \"new\" anlegen.",
+  "ignoredPlaylists": [
+    "RETROKOMPOTT",
+    "Retrokompott Podcasts",
+    "Retrokompott Onlinepanels",
+    "Shorts",
+    "Geoguessr"
+  ],
+  "categories": [
+    {
+      "name": "Retrokompott Podcast",
+      "status": "established",
+      "patterns": [
+        "^retro\\s*kompott\\s*(?:podcast\\s*)?(?:[–-]\\s*)?(?!.*rahmenpr)(?:die\\s+nullnummer|(?:folge\\s*)?\\d{1,3}\\b|podcast\\b)"
+      ],
+      "playlists": [],
+      "titleOnly": true
+    },
+    {
+      "name": "Stammtisch",
+      "status": "established",
+      "patterns": [
+        "(?<!video[\\s-]?)\\bstammtisch\\b",
+        "audio[\\s-]*stammtisch"
+      ],
+      "playlists": []
+    },
+    {
+      "name": "Videostammtisch",
+      "status": "established",
+      "patterns": [
+        "video[\\s-]*(?:stammtisch|stamtisch|statisch)"
+      ],
+      "playlists": [
+        "Retrokompott Videostammtisch",
+        "Retrokompott Videostammtisch \"Best Of\"",
+        "Retrokompott Videostammtisch (Bonusfolgen & Amiga Live)"
+      ]
+    },
+    {
+      "name": "Moviekompott",
+      "status": "established",
+      "patterns": [
+        "movie[\\s-]*kompott"
+      ],
+      "playlists": []
+    },
+    {
+      "name": "Musikkompott",
+      "status": "established",
+      "patterns": [
+        "musik[\\s-]*kompott"
+      ],
+      "playlists": []
+    },
+    {
+      "name": "Bücherkompott",
+      "status": "established",
+      "patterns": [
+        "b(?:ü|ue)cher[\\s-]*kompott"
+      ],
+      "playlists": []
+    },
+    {
+      "name": "Unterstützerkompott",
+      "status": "established",
+      "patterns": [
+        "unterst(?:ü|ue)tzer[\\s-]*kompott"
+      ],
+      "playlists": []
+    },
+    {
+      "name": "Echtzeitkompott",
+      "status": "established",
+      "patterns": [
+        "echtzeit[\\s-]*kompott"
+      ],
+      "playlists": []
+    },
+    {
+      "name": "Retrotagebuch",
+      "status": "established",
+      "patterns": [
+        "retro[\\s-]*tagebuch"
+      ],
+      "playlists": []
+    },
+    {
+      "name": "Cachekompott",
+      "status": "established",
+      "patterns": [
+        "cache[\\s-]*kompott"
+      ],
+      "playlists": []
+    },
+    {
+      "name": "Pixelkompott",
+      "status": "established",
+      "patterns": [
+        "pixel[\\s-]*kompott"
+      ],
+      "playlists": []
+    },
+    {
+      "name": "Retro Classics",
+      "status": "established",
+      "patterns": [
+        "retro\\s*classics"
+      ],
+      "playlists": []
+    },
+    {
+      "name": "Retrokompott Classic",
+      "status": "established",
+      "patterns": [
+        "retro\\s*kompott\\s+classic\\b(?!\\s+night)"
+      ],
+      "playlists": []
+    },
+    {
+      "name": "Findet Schatz",
+      "status": "established",
+      "patterns": [
+        "findet\\s+schatz"
+      ],
+      "playlists": []
+    },
+    {
+      "name": "Top 3 Talk",
+      "status": "established",
+      "patterns": [
+        "\\btop\\s*3\\s*(?:talk)?\\b"
+      ],
+      "playlists": [
+        "Top 3 Talk Talk"
+      ]
+    },
+    {
+      "name": "Schrott zum Sonntag",
+      "status": "established",
+      "patterns": [
+        "schrott\\s*(?:\\(\\?\\))?\\s*z(?:um)?\\.?\\s*sonntag"
+      ],
+      "playlists": [
+        "Schrott zum Sonntag"
+      ]
+    },
+    {
+      "name": "Retro Lagerfeuer",
+      "status": "established",
+      "patterns": [
+        "retro(?:kompott)?\\s+lage?r?feu(?:e)?r",
+        "retrolagerfeu(?:e)?r"
+      ],
+      "playlists": [
+        "Retro Lagerfeuer 17.12.2022",
+        "Retro Lagerfeuer 16.07.2022",
+        "Retro Lagerfeuer 26.02.2022",
+        "Retro Lagerfeur 18.06.2022",
+        "Retro Lagerfeuer 18.06.2022",
+        "Retro Lagerfeuer 17.09.2022",
+        "Retro Lagerfeuer 08.01.2022",
+        "Retro Lagerfeuer 30.10.2021",
+        "Retro Lagerfeuer 20.08.2022",
+        "Retro Lagerfeuer 26.11.2022",
+        "Retro Lagerfeuer 11.12.2021",
+        "Retro Lagerfeuer 05.02.2022",
+        "Retro Lagerfeuer 22.10.2022",
+        "Retro Lagerfeuer 25.09.2021",
+        "Retro Lagerfeuer 27.11.2021",
+        "Retro Lagerfeuer 25.02.2023",
+        "Retro Lagerfeuer 21.05.2022",
+        "Retro Lagerfeuer 28.01.2023",
+        "Retro Lagerfeuer 30.04.2022",
+        "Retro Lagerfeuer 19.03.2022"
+      ]
+    },
+    {
+      "name": "Ingos Treasure Hunt",
+      "status": "established",
+      "patterns": [
+        "\\b(?:ingo.?s?\\s+)?treasure\\s+hunt\\b"
+      ],
+      "playlists": [
+        "Ingos Treasure Hunt"
+      ]
+    },
+    {
+      "name": "Zusammengespielt",
+      "status": "established",
+      "patterns": [
+        "zusammengespielt"
+      ],
+      "playlists": [
+        "Zusammengespielt"
+      ]
+    },
+    {
+      "name": "Unterstützer-Gala",
+      "status": "established",
+      "patterns": [
+        "(?:unterst(?:ü|ue)tzer|retrokompott|oster|august)\\s+gala",
+        "gala\\s+in\\s+den\\s+mai"
+      ],
+      "playlists": [
+        "Unterstützer Gala 01. - 03.04.2021",
+        "Unterstützer Gala 05.12.2020",
+        "Unterstützer Gala 29.08.2020",
+        "Unterstützer Gala 06.02.2021",
+        "Unterstützer Gala 06.03.2021",
+        "Unterstützer Gala 09.01.2021",
+        "Unterstützer Gala 28. - 30.05.2021",
+        "Unterstützer Gala 29.04. - 01.05.2021"
+      ]
+    },
+    {
+      "name": "Weihnachtsfeier",
+      "status": "established",
+      "patterns": [
+        "weihnachtsfeier"
+      ],
+      "playlists": [
+        "Weihnachtsfeier 18.12.2021"
+      ]
+    },
+    {
+      "name": "Sommerfest",
+      "status": "established",
+      "patterns": [
+        "sommerfest"
+      ],
+      "playlists": [
+        "Corona Sommerfest 29. - 31.07.2020"
+      ]
+    },
+    {
+      "name": "Retro Spiele Club",
+      "status": "established",
+      "patterns": [
+        "retro\\s*spiele\\s*club",
+        "retrospieleclub",
+        "\\bRSC\\d{3,}"
+      ],
+      "playlists": [
+        "Retro Spiele Club Youtube Archiv",
+        "Retro Spiele Club Verkaufsshows",
+        "Retro Spiele Club MUSEUM Videos 2024"
+      ]
+    },
+    {
+      "name": "Classic Night",
+      "status": "established",
+      "patterns": [
+        "classic\\s+night"
+      ],
+      "playlists": [
+        "Retrokompott Classic Night"
+      ]
+    },
+    {
+      "name": "Onlinepanel",
+      "status": "established",
+      "patterns": [
+        "online\\s*panel"
+      ],
+      "playlists": []
+    },
+    {
+      "name": "Retrokompott on Tour",
+      "status": "established",
+      "patterns": [
+        "retrokompott\\s+on\\s+tour"
+      ],
+      "playlists": [
+        "Retrokompott on Tour"
+      ]
+    },
+    {
+      "name": "Videospielkrieger",
+      "status": "established",
+      "patterns": [
+        "videospiel\\s*krieger"
+      ],
+      "playlists": [
+        "Videospielkrieger LiveGaming"
+      ]
+    },
+    {
+      "name": "Jung spielt Alt",
+      "status": "established",
+      "patterns": [
+        "jung\\s+spielt\\s+alt"
+      ],
+      "playlists": [
+        "JUNG spielt ALT"
+      ]
+    },
+    {
+      "name": "Ollis Daddelkammer",
+      "status": "established",
+      "patterns": [
+        "ollis\\s+dad{1,2}elkammer"
+      ],
+      "playlists": [
+        "Ollis Daddelkammer"
+      ]
+    },
+    {
+      "name": "Vectrex & Chill",
+      "status": "established",
+      "patterns": [
+        "vectrex\\s*(?:&|und)\\s*chill",
+        "vectrexschau"
+      ],
+      "playlists": [
+        "Vectrex & Chill (vormals Vectrexschau)",
+        "Vextrexschau"
+      ]
+    },
+    {
+      "name": "Silent Unboxing",
+      "status": "established",
+      "patterns": [
+        "silent\\s+unboxing"
+      ],
+      "playlists": [
+        "Silent Unboxing"
+      ]
+    },
+    {
+      "name": "Random Game Check",
+      "status": "established",
+      "patterns": [
+        "random\\s+game\\s+check"
+      ],
+      "playlists": [
+        "Olivers Random Game Check"
+      ]
+    },
+    {
+      "name": "Dungeons",
+      "status": "established",
+      "patterns": [
+        "dungeons\\s+of\\s+(?:darkmetatron|magiilaro)"
+      ],
+      "playlists": [
+        "Dungeons of DarkMetatron"
+      ]
+    },
+    {
+      "name": "Hardware Talk",
+      "status": "established",
+      "patterns": [
+        "hardware\\s+talk"
+      ],
+      "playlists": [
+        "Hardware Talk"
+      ]
+    },
+    {
+      "name": "C64 Tops & Flops",
+      "status": "established",
+      "patterns": [
+        "c64\\s+tops\\s*(?:&|und)\\s*flops"
+      ],
+      "playlists": [
+        "C64 Tops & Flops"
+      ]
+    },
+    {
+      "name": "C64 Nacht",
+      "status": "established",
+      "patterns": [
+        "c64\\s+nacht"
+      ],
+      "playlists": [
+        "C64 Nacht"
+      ]
+    },
+    {
+      "name": "Turrican Specials",
+      "status": "established",
+      "patterns": [
+        "turrican.{0,15}special"
+      ],
+      "playlists": [
+        "Turrican Specials mit Manfred & Patrick"
+      ]
+    },
+    {
+      "name": "Robins Nerd Nacht",
+      "status": "established",
+      "patterns": [
+        "robins\\s+nerd\\s+nacht"
+      ],
+      "playlists": [
+        "Robins Nerd Nacht"
+      ]
+    },
+    {
+      "name": "Blind Gaming",
+      "status": "established",
+      "patterns": [
+        "blind\\s*gam(?:er|ing)"
+      ],
+      "playlists": [
+        "Retrokompott Blind Gamer Videos"
+      ]
+    },
+    {
+      "name": "Mister Monday",
+      "status": "established",
+      "patterns": [
+        "mi?ster\\s+(?:fpga\\s+)?monday"
+      ],
+      "playlists": [
+        "Mister Monday mit Danny"
+      ]
+    },
+    {
+      "name": "10 Minutes Flight Simulator",
+      "status": "established",
+      "patterns": [
+        "10\\s+minutes.*(?:flight\\s*simulator|fs2020)"
+      ],
+      "playlists": [
+        "10 Minutes - Sightseeing MS Flight Simulator 2020"
+      ]
+    },
+    {
+      "name": "Retro Bingo",
+      "status": "established",
+      "patterns": [
+        "retro\\s*bingo"
+      ],
+      "playlists": []
+    },
+    {
+      "name": "Festpreisrunden",
+      "status": "established",
+      "patterns": [
+        "festpreisrunden?",
+        "verkaufsshows?",
+        "verkaufsrunden?"
+      ],
+      "playlists": []
+    },
+    {
+      "name": "Quiz",
+      "status": "established",
+      "patterns": [
+        "\\bquiz(?:show)?\\b"
+      ],
+      "playlists": []
+    },
+    {
+      "name": "Rahmenprogramm",
+      "status": "established",
+      "patterns": [
+        "\\brahmenpr"
+      ],
+      "playlists": []
+    },
+    {
+      "name": "Big Box",
+      "status": "established",
+      "patterns": [
+        "\\bbig[\\s-]*box(?:es|en)?\\b"
+      ],
+      "playlists": []
+    }
+  ]
+}

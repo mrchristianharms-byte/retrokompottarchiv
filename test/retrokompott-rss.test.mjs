@@ -5,8 +5,8 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { elapsedSeconds, extractChapters, importRss } from '../src/importers/retrokompott-rss.mjs';
-import { normalizeRssEpisode, parseFeed } from '../src/importers/rss-import.mjs';
+import { backfillRss, elapsedSeconds, extractChapters, importRss } from '../src/importers/retrokompott-rss.mjs';
+import { normalizeRssEpisode, parseDurationSeconds, parseFeed } from '../src/importers/rss-import.mjs';
 
 function item(guid, date, extra = '', description = 'Eine Testfolge') {
   return `<item>
@@ -42,6 +42,7 @@ test('Folge 100: RSS-Felder und kompakte Kapitel jenseits von 24 Stunden', async
     description: 'Eine Testfolge',
     publishedAt: '2019-09-09T20:42:00.000Z',
     audioUrl: 'https://example.test/100.mp3',
+    durationSeconds: 103786,
     chapters: [
       { startSeconds: 125, title: 'Auftakt' },
       { startSeconds: 86400, title: 'Tagesgrenze' },
@@ -145,4 +146,76 @@ test('Ungültige Feed-Einträge und defektes lokales JSON erhalten die vorhanden
   await writeFile(path, '{ broken');
   await assert.rejects(importRss({ path, url: dataUrl(rss(item('valid', newer))) }), /Ungueltiges JSON/);
   assert.equal(await readFile(path, 'utf8'), '{ broken');
+});
+
+test('itunes:duration wird als Sekunden übernommen; ungültige oder fehlende Werte bleiben unbekannt', async () => {
+  for (const [value, expected] of [
+    ['3600', 3600], ['59:59', 3599], ['90:00', 5400], ['1:02:03', 3723], ['28:49:46', 103786], [' 01:00:00 ', 3600],
+    ['', undefined], ['abc', undefined], ['0', undefined], ['1:75', undefined], ['1:60:00', undefined],
+    ['1:2:3:4', undefined], ['-5', undefined], [undefined, undefined],
+  ]) assert.equal(parseDurationSeconds(value), expected, String(value));
+
+  const [valid, invalid, missing] = await parseFeed(rss(
+    item('valid', first, '<itunes:duration>01:02:03</itunes:duration>'),
+    item('invalid', first, '<itunes:duration>lang</itunes:duration>'),
+    item('missing', first),
+  ));
+  assert.equal(normalizeRssEpisode(valid, []).durationSeconds, 3723);
+  assert.equal('durationSeconds' in normalizeRssEpisode(invalid, []), false);
+  assert.equal('durationSeconds' in normalizeRssEpisode(missing, []), false);
+});
+
+test('alte Archive ohne Laufzeit bleiben lesbar und neue Folgen erhalten ihre Laufzeit', async t => {
+  const path = await setupArchive(t);
+  const legacy = [{
+    guid: 'legacy', title: 'Alt', publishedAt: '2019-09-09T20:42:00.000Z', description: '',
+    audioUrl: 'https://example.test/legacy.mp3', chapters: [],
+  }];
+  await writeFile(path, JSON.stringify(legacy));
+  assert.equal(await importRss({ path, url: dataUrl(rss(item('new', newer, '<itunes:duration>120</itunes:duration>'))) }), 1);
+  const stored = JSON.parse(await readFile(path, 'utf8'));
+  assert.deepEqual(stored[0], legacy[0]);
+  assert.equal(stored[1].durationSeconds, 120);
+  await writeFile(path, JSON.stringify([{ ...legacy[0], durationSeconds: -1 }]));
+  await assert.rejects(importRss({ path, url: dataUrl(rss()) }), /Ungueltige Episodendaten/);
+});
+
+test('Rückfüllmodus lädt unbedingt und ergänzt nur fehlende Laufzeiten bekannter GUIDs', async t => {
+  const path = await setupArchive(t);
+  const requests = [];
+  let status = 200;
+  let xml = rss(item('a', first), item('b', first, '<itunes:duration>50</itunes:duration>'), item('c', first));
+  const server = createServer((request, response) => {
+    requests.push(request.headers['if-modified-since']);
+    response.writeHead(status).end(xml);
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const url = `http://127.0.0.1:${server.address().port}/feed.xml`;
+  assert.equal(await importRss({ path, url }), 3);
+  const before = JSON.parse(await readFile(path, 'utf8'));
+
+  xml = rss(
+    item('a', first, '<itunes:duration>1:00:00</itunes:duration>'),
+    item('b', first, '<itunes:duration>99</itunes:duration>'),
+    item('unbekannt', newer, '<itunes:duration>10</itunes:duration>'),
+  );
+  assert.deepEqual(await backfillRss({ path, url }), { filled: 1, missing: 1 });
+  const after = JSON.parse(await readFile(path, 'utf8'));
+  assert.deepEqual(after.map(({ guid }) => guid), ['a', 'b', 'c']);
+  assert.deepEqual(after[0], { ...before[0], durationSeconds: 3600 });
+  assert.deepEqual(after.slice(1), before.slice(1));
+  assert.equal(requests.at(-1), undefined);
+
+  const json = await readFile(path, 'utf8');
+  const { mtimeMs } = await stat(path);
+  assert.deepEqual(await backfillRss({ path, url }), { filled: 0, missing: 1 });
+  assert.equal((await stat(path)).mtimeMs, mtimeMs);
+  status = 500;
+  await assert.rejects(backfillRss({ path, url }), /HTTP 500/);
+  status = 200;
+  xml = '<rss><channel>';
+  await assert.rejects(backfillRss({ path, url }));
+  assert.equal(await readFile(path, 'utf8'), json);
 });

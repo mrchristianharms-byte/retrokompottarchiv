@@ -5,3 +5,9 @@ node_modules/
 /src/data/retrokompott-patreon-public.json
 /src/data/retrokompott-patreon-themen.json
 /src/data/.rss-import-*/
+/src/data/retrokompott-aggregated.json
+/src/data/retrokompott-unassigned.json
+/src/data/retrokompott-chapters-review.json
+/src/data/retrokompott-baseline.json
+/src/data/retrokompott-merge-decisions.json
+/src/data/*.json.tmp

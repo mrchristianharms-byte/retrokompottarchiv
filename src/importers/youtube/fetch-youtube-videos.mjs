@@ -1,5 +1,5 @@
 import { defaultSleep, readJson, writeJson } from "./archive-cache.mjs";
-import { secondsToIsoDuration } from "./youtube-data-api.mjs";
+import { secondsToIsoDuration, validDurationSeconds } from "./youtube-data-api.mjs";
 
 export { secondsToIsoDuration };
 
@@ -196,13 +196,16 @@ function toVideo(playerResponse) {
   if (!details?.videoId || details.isUpcoming || details.isPrivate || microformat?.isUnlisted) {
     return null;
   }
-  const durationSeconds = Number.parseInt(details.lengthSeconds, 10);
+  const durationSeconds = /^\d+$/.test(details.lengthSeconds ?? "") ? Number(details.lengthSeconds) : null;
+  if (!validDurationSeconds(durationSeconds)) {
+    return { id: details.videoId, pendingDuration: true };
+  }
   return {
     id: details.videoId,
     title: details.title,
     description: details.shortDescription ?? "",
     duration: secondsToIsoDuration(durationSeconds),
-    durationSeconds: Number.isFinite(durationSeconds) ? durationSeconds : null,
+    durationSeconds,
     publishedAt: microformat?.publishDate ?? microformat?.uploadDate ?? null,
   };
 }
@@ -283,6 +286,11 @@ export async function syncYoutubeVideos({
   const lastModifiedTime = lastModified ? Date.parse(lastModified) : null;
   const videosById = new Map((sameChannel ? cache.videos ?? [] : []).map((video) => [video.id, video]));
   const pendingPlaylistVideoIds = new Set(sameChannel ? cache.pendingPlaylistVideoIds ?? [] : []);
+  // Videos without a valid duration are retried on every run; cached legacy entries stay until replaced.
+  const pendingDurationVideoIds = new Set(sameChannel ? cache.pendingDurationVideoIds ?? [] : []);
+  for (const video of videosById.values()) {
+    if (!validDurationSeconds(video.durationSeconds)) pendingDurationVideoIds.add(video.id);
+  }
 
   log(`Videos über ${source.label}.`);
   // The channel ID never changes, so a cached one saves the channel page request.
@@ -294,12 +302,13 @@ export async function syncYoutubeVideos({
     url: `${YOUTUBE_URL}/@${handle}`,
   };
 
-  const saveProgress = (complete) => writeJson(cacheFile, {
+  const saveProgress = (pagingDone) => writeJson(cacheFile, {
     channel: channelInfo,
-    lastModified: complete ? sortVideos(videosById)[0]?.publishedAt ?? lastModified : lastModified,
+    lastModified: pagingDone ? sortVideos(videosById)[0]?.publishedAt ?? lastModified : lastModified,
     fetchedAt: new Date().toISOString(),
-    complete,
+    complete: pagingDone && pendingDurationVideoIds.size === 0,
     ...(pendingPlaylistVideoIds.size ? { pendingPlaylistVideoIds: [...pendingPlaylistVideoIds] } : {}),
+    ...(pendingDurationVideoIds.size ? { pendingDurationVideoIds: [...pendingDurationVideoIds] } : {}),
     ...(sameChannel && cache.viewsLastFullSyncAt !== undefined ? { viewsLastFullSyncAt: cache.viewsLastFullSyncAt } : {}),
     videos: sortVideos(videosById),
   });
@@ -308,10 +317,36 @@ export async function syncYoutubeVideos({
   let page = 0;
   const newVideoIds = [];
 
+  // Returns true when the video was stored with a valid duration.
+  const store = (id, video) => {
+    if (!video) {
+      pendingDurationVideoIds.delete(id);
+      return false;
+    }
+    if (video.pendingDuration) {
+      pendingDurationVideoIds.add(video.id);
+      return false;
+    }
+    pendingDurationVideoIds.delete(video.id);
+    videosById.set(video.id, video);
+    newVideoIds.push(video.id);
+    pendingPlaylistVideoIds.add(video.id);
+    return true;
+  };
+
+  const retried = new Set(pendingDurationVideoIds);
+  if (retried.size) {
+    log(`${retried.size} Videos ohne gültige Laufzeit werden erneut geprüft.`);
+    const retryIds = [...retried];
+    const results = await source.videos(retryIds);
+    retryIds.forEach((id, index) => store(id, results[index]));
+    await saveProgress(false);
+  }
+
   for await (const videoIds of source.playlistVideoIds(uploadsPlaylistId)) {
     page += 1;
     let reachedKnownVideos = false;
-    const unknownIds = videoIds.filter((id) => !videosById.has(id));
+    const unknownIds = videoIds.filter((id) => !videosById.has(id) && !retried.has(id));
 
     if (lastModifiedTime !== null && videoIds.some((id) => {
       const publishedAt = videosById.get(id)?.publishedAt;
@@ -321,19 +356,19 @@ export async function syncYoutubeVideos({
     }
 
     const videos = await source.videos(unknownIds);
-    for (const video of videos) {
-      if (!video) {
-        continue;
+    let loaded = 0;
+    unknownIds.forEach((id, index) => {
+      const video = videos[index];
+      if (!store(id, video)) {
+        return;
       }
+      loaded += 1;
       if (lastModifiedTime !== null && video.publishedAt && Date.parse(video.publishedAt) <= lastModifiedTime) {
         reachedKnownVideos = true;
       }
-      videosById.set(video.id, video);
-      newVideoIds.push(video.id);
-      pendingPlaylistVideoIds.add(video.id);
-    }
+    });
 
-    log(`Seite ${page}: ${videoIds.length} Videos gelesen, ${videos.filter(Boolean).length} neu geladen.`);
+    log(`Seite ${page}: ${videoIds.length} Videos gelesen, ${loaded} neu geladen.`);
     await saveProgress(false);
 
     if (reachedKnownVideos) {
@@ -343,5 +378,8 @@ export async function syncYoutubeVideos({
 
   await saveProgress(true);
   log(`${newVideoIds.length} neue Videos gespeichert, insgesamt ${videosById.size}: ${cacheFile}`);
+  if (pendingDurationVideoIds.size) {
+    log(`Unvollständig: ${pendingDurationVideoIds.size} Videos ohne gültige Laufzeit ausstehend (${[...pendingDurationVideoIds].join(", ")}); sie werden beim nächsten Lauf erneut geprüft.`);
+  }
   return { ...(await readJson(cacheFile)), newVideos: newVideoIds.length, newVideoIds };
 }
