@@ -40,7 +40,7 @@ async function writeAllAtomically(outputs) {
   }
 }
 
-function buildItems(groups, catalog, rubricCatalog) {
+export function buildItems(groups, catalog, rubricCatalog) {
   return groups.map(group => {
     const versions = [...group].sort(compareVersions);
     const [representative] = versions;

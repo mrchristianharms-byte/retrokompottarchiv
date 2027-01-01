@@ -15,6 +15,17 @@ npm run build
 
 Der Build erzeugt `docs/index.html` und alle benötigten Dateien in `docs/`. Der Ordner wird nicht eingecheckt. Für GitHub Pages muss `docs/` nach dem Build als Artefakt veröffentlicht werden, zum Beispiel über GitHub Actions. Der Build ist auf den Repository-Unterpfad `/retrokompottarchiv/` eingestellt.
 
+## Statistikübersicht
+
+- Seite: <http://localhost:4321/retrokompottarchiv/statistiken/>.
+- Statisch, ohne clientseitiges JavaScript; CSS-Budget: 10.000 Bytes gzip.
+- Daten: ausschließlich öffentlicher RSS, YouTube sowie Kategorien- und Rubrikkataloge; keine Patreon-Daten oder privaten Entscheidungen.
+- Kennzahlen: eindeutige Beiträge, YouTube-Videos und Beiträge mit öffentlicher Podcast-Version.
+- Jeweils die zehn häufigsten Kategorien und Kapitelrubriken; Mehrfachzuordnungen sind möglich.
+- Videos bis einschließlich fünf Minuten ausgeschlossen, Videos ohne bekannte Laufzeit enthalten.
+- Build benötigt gültige öffentliche RSS-, YouTube-, Kategorien- und Rubrikdateien in `src/data/`; YouTube-Dateien müssen `complete: true` enthalten.
+- Kein Netzwerkzugriff beim Build; Berechnungsstand entspricht dem Buildzeitpunkt.
+
 ## Podcast-Daten importieren
 
 ```sh
