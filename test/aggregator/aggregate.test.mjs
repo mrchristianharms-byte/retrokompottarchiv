@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { FILES, aggregate } from '../../src/aggregator/aggregate.mjs';
+import { groupVersions } from '../../src/aggregator/merge.mjs';
 
 const dataDir = fileURLToPath(new URL('../../src/data/', import.meta.url));
 
@@ -39,6 +40,18 @@ test('Aggregation: reale Quelldaten werden offline und reproduzierbar ausgewerte
   t.after(() => { globalThis.fetch = originalFetch; });
   const logs = [];
   const options = { dataDir: directory, now: new Date(), log: message => logs.push(message) };
+  let originalDecisions;
+  let originalBaseline;
+  try {
+    originalDecisions = JSON.parse(await readFile(join(directory, FILES.decisions), 'utf8'));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  try {
+    originalBaseline = JSON.parse(await readFile(join(directory, FILES.baseline), 'utf8'));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
   const first = await aggregate(options);
   const second = await aggregate(options);
   const saved = JSON.parse(await readFile(join(directory, FILES.aggregated), 'utf8'));
@@ -56,6 +69,48 @@ test('Aggregation: reale Quelldaten werden offline und reproduzierbar ausgewerte
     const multiSource = first.items.filter(item => new Set(item.versions.map(version => version.source)).size > 1);
     assert.ok(multiSource.length > 0);
     assert.ok(multiSource.every(item => item.versions.every(version => version.key)));
+  });
+
+  await t.test('Patreon: reale Posts und ihr versionsbezogener Zugang bleiben erhalten', async t => {
+    const archive = JSON.parse(await readFile(join(directory, FILES.patreon), 'utf8'));
+    const versions = first.items.flatMap(item => item.versions).filter(version => version.source === 'retrokompott-patreon');
+    assert.equal(versions.length, archive.posts.length);
+    for (const post of archive.posts) {
+      const version = versions.find(entry => entry.key === `patreon-apify:${post.id}`);
+      assert.ok(version);
+      assert.equal(version.isPublic, post.isPublic ?? null);
+      assert.equal(version.isPaid, post.isPaid ?? null);
+      if (post.postType) assert.equal(version.postType, post.postType);
+      if (post.url) assert.equal(version.url, post.url);
+      if (!post.chapters) assert.equal(version.chapters, undefined);
+      else assert.deepEqual(version.chapters.map(chapter => chapter.startSeconds), post.chapters.map(chapter => chapter.startSeconds));
+      if (post.isPublic === false) assert.match(version.accessNotice, /berechtigte Mitglieder/);
+      else assert.equal(version.accessNotice, undefined);
+      if (!post.title) assert.equal(version.title, null);
+      if (!post.publishedAt) assert.equal(version.publishedAt, null);
+    }
+    for (const [label, predicate] of [
+      ['öffentliche Posts', post => post.isPublic === true],
+      ['Mitglieder-Posts', post => post.isPublic === false],
+      ['Posts mit unbekanntem Status', post => post.isPublic == null],
+      ['Posts mit fehlendem Titel oder Datum', post => !post.title || !post.publishedAt],
+    ]) {
+      await t.test(label, t => {
+        if (!archive.posts.some(predicate)) t.skip(`Keine passenden lokalen ${label} vorhanden.`);
+      });
+    }
+  });
+
+  await t.test('Patreon: fehlende Merkmale erzwingen keine automatische Zusammenführung', t => {
+    const versions = first.items.flatMap(item => item.versions);
+    const missing = versions.filter(version =>
+      version.source === 'retrokompott-patreon' && (!version.title || !version.publishedAt));
+    if (!missing.length) {
+      t.skip('Keine lokalen Patreon-Posts mit fehlendem Titel oder Datum vorhanden.');
+      return;
+    }
+    const groups = groupVersions(versions).groups;
+    assert.ok(missing.every(version => groups.some(group => group.length === 1 && group[0].key === version.key)));
   });
 
   await t.test('Kapitel: bevorzugte Quelle und Prüfliste sind konsistent', () => {
@@ -93,6 +148,49 @@ test('Aggregation: reale Quelldaten werden offline und reproduzierbar ausgewerte
     assert.equal(first.coverage.unassigned, first.items.length - assigned);
     assert.equal(first.coverage.targetReached, assigned / first.items.length >= 0.9);
     assert.ok(logs.some(line => line.startsWith('Rubrikabdeckung: ')));
+  });
+
+  await t.test('Patreon: alte Entscheidungen und Baselines bleiben getrennt', async t => {
+    const versions = first.items.flatMap(item => item.versions);
+    assert.ok(versions.filter(version => version.source === 'retrokompott-patreon')
+      .every(version => version.key.startsWith('patreon-apify:')));
+    assert.ok(versions.every(version => !version.key.startsWith('patreon:')));
+    const decisions = JSON.parse(await readFile(join(directory, FILES.decisions), 'utf8'));
+    assert.deepEqual(decisions.merge, originalDecisions?.merge ?? []);
+    assert.deepEqual(decisions.separate, originalDecisions?.separate ?? []);
+    const oldDecisions = [...decisions.merge, ...decisions.separate]
+      .filter(pair => pair.some(key => key.startsWith('patreon:')));
+    const oldBaseline = originalBaseline?.versionKeys.some(key => key.startsWith('patreon:')) ?? false;
+    if (!originalBaseline) {
+      assert.equal(first.newItemsCoverage.available, false);
+      assert.match(first.newItemsCoverage.reason, /Kein bestätigter Datenstand/);
+    }
+    await t.test('veraltete Entscheidungen melden', t => {
+      if (!oldDecisions.length) {
+        t.skip('Keine alten Patreon-RSS-Entscheidungen in den lokalen Daten vorhanden.');
+        return;
+      }
+      assert.ok(oldDecisions.every(pair => first.summary.staleDecisions.some(stale =>
+        JSON.stringify(stale) === JSON.stringify(pair))));
+    });
+    await t.test('alten Datenstand sperren', t => {
+      if (!oldBaseline) {
+        t.skip('Keine alte Patreon-RSS-Baseline in den lokalen Daten vorhanden.');
+        return;
+      }
+      assert.equal(first.newItemsCoverage.available, false);
+      assert.match(first.newItemsCoverage.reason, /neu bestätigen/);
+    });
+
+    await aggregate({ ...options, confirmBaseline: true });
+    const confirmed = JSON.parse(await readFile(join(directory, FILES.baseline), 'utf8'));
+    assert.ok(confirmed.versionKeys.every(key => !key.startsWith('patreon:')));
+    assert.deepEqual(new Set(confirmed.versionKeys), new Set(versions.map(version => version.key)));
+    const after = await aggregate(options);
+    assert.equal(after.newItemsCoverage.available, true);
+    const preserved = JSON.parse(await readFile(join(directory, FILES.decisions), 'utf8'));
+    assert.deepEqual(preserved.merge, originalDecisions?.merge ?? []);
+    assert.deepEqual(preserved.separate, originalDecisions?.separate ?? []);
   });
 
   assert.ok(!(await readdir(directory)).some(file => file.endsWith('.tmp')));

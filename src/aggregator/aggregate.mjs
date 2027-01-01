@@ -5,24 +5,13 @@ import {
   InputError, buildVersions, readInput, validateBaseline, validateCatalog, validateDecisions,
   validateEpisodes, validatePlaylists, validateThemen, validateVideos,
 } from './inputs.mjs';
-import { compareVersions, groupVersions, itemDuration, seriesKey, isPreview } from './merge.mjs';
-import { categorize, categoryReport, coverage, patreonThemenReport, totals, unassignedReport } from './categories.mjs';
-import { chapterReports, classifyChapters, validateRubricCatalog } from './chapters.mjs';
+import { groupVersions } from './merge.mjs';
+import { categoryReport, coverage, patreonThemenReport, totals, unassignedReport } from './categories.mjs';
+import { chapterReports, validateRubricCatalog } from './chapters.mjs';
+import { readPatreonArchive } from '../importers/patreon-apify.mjs';
+import { buildItems, FILES } from './shared.mjs';
 
-export const FILES = {
-  rss: 'retrokompott-rss-feed.json',
-  patreon: 'retrokompott-patreon-public.json',
-  videos: 'youtube-videos.json',
-  playlists: 'youtube-playlists.json',
-  catalog: 'retrokompott-kategorien.json',
-  rubricCatalog: 'retrokompott-rubriken.json',
-  themen: 'retrokompott-patreon-themen.json',
-  decisions: 'retrokompott-merge-decisions.json',
-  baseline: 'retrokompott-baseline.json',
-  aggregated: 'retrokompott-aggregated.json',
-  unassigned: 'retrokompott-unassigned.json',
-  chaptersReview: 'retrokompott-chapters-review.json',
-};
+export { buildItems, FILES } from './shared.mjs';
 
 const defaultDataDir = fileURLToPath(new URL('../data/', import.meta.url));
 
@@ -40,28 +29,6 @@ async function writeAllAtomically(outputs) {
   }
 }
 
-export function buildItems(groups, catalog, rubricCatalog) {
-  return groups.map(group => {
-    const versions = [...group].sort(compareVersions);
-    const [representative] = versions;
-    const series = [...new Set(versions.map(version => seriesKey(version.title)).filter(Boolean))].sort();
-    return {
-      id: `item:${representative.key}`,
-      title: representative.title,
-      publishedAt: versions.map(version => version.publishedAt).sort()[0],
-      ...(series.length ? { seriesKeys: series } : {}),
-      categories: categorize(versions, catalog),
-      ...itemDuration(versions),
-      chapterSource: versions.find(version => version.chapters?.length)?.key ?? null,
-      versions: versions.map(version => ({
-        ...version,
-        ...(version.chapters ? { chapters: classifyChapters(version.chapters, version.durationSeconds, rubricCatalog) } : {}),
-        ...(isPreview(version.title) ? { preview: true } : {}),
-      })),
-    };
-  }).sort((a, b) => a.publishedAt.localeCompare(b.publishedAt) || a.id.localeCompare(b.id));
-}
-
 const candidateView = ({ reason, seriesKey: key, pair }) => ({
   reason,
   ...(key ? { seriesKey: key } : {}),
@@ -70,10 +37,23 @@ const candidateView = ({ reason, seriesKey: key, pair }) => ({
   })),
 });
 
+function legacyPatreonDecisions(decisions) {
+  const normalize = pairs => pairs.filter(pair => pair.some(key => key.startsWith('patreon:')))
+    .map(pair => [...pair].sort())
+    .sort((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : JSON.stringify(a) > JSON.stringify(b) ? 1 : 0));
+  return { merge: normalize(decisions.merge), separate: normalize(decisions.separate) };
+}
+
 export async function aggregate({ dataDir = defaultDataDir, confirmBaseline = false, now = new Date(), log = console.log } = {}) {
   const path = name => join(dataDir, FILES[name]);
   const rss = validateEpisodes(path('rss'), await readInput(path('rss')));
-  const patreon = validateEpisodes(path('patreon'), await readInput(path('patreon')));
+  let patreon;
+  try {
+    patreon = await readPatreonArchive(path('patreon'));
+  } catch (error) {
+    throw new InputError(`Eingang ${FILES.patreon}: ${error.message}`);
+  }
+  if (!patreon) throw new InputError(`Eingang ${FILES.patreon}: fehlt`);
   const videos = validateVideos(path('videos'), await readInput(path('videos')));
   const playlists = validatePlaylists(path('playlists'), await readInput(path('playlists')));
   const catalog = validateCatalog(path('catalog'), await readInput(path('catalog')));
@@ -91,7 +71,13 @@ export async function aggregate({ dataDir = defaultDataDir, confirmBaseline = fa
 
   const established = new Set(catalog.categories.filter(category => category.status === 'established').map(category => category.name));
   const hasEstablished = item => item.categories.some(name => established.has(name));
-  const baselineKeys = baseline && new Set(baseline.versionKeys);
+  const legacyDecisions = legacyPatreonDecisions(decisions);
+  const hasLegacyDecisions = legacyDecisions.merge.length > 0 || legacyDecisions.separate.length > 0;
+  const confirmedLegacyDecisions = baseline?.legacyPatreonDecisions
+    ? legacyPatreonDecisions(baseline.legacyPatreonDecisions) : { merge: [], separate: [] };
+  const staleBaseline = baseline && (baseline.versionKeys.some(key => key.startsWith('patreon:'))
+    || (hasLegacyDecisions && JSON.stringify(legacyDecisions) !== JSON.stringify(confirmedLegacyDecisions)));
+  const baselineKeys = baseline && !staleBaseline && new Set(baseline.versionKeys);
   const newItems = baselineKeys ? items.filter(item => item.versions.every(version => !baselineKeys.has(version.key))) : null;
   const generatedAt = now.toISOString();
   const categories = categoryReport(items, catalog);
@@ -118,7 +104,9 @@ export async function aggregate({ dataDir = defaultDataDir, confirmBaseline = fa
     coverage: coverage(items, item => item.categories.length > 0),
     newItemsCoverage: newItems
       ? { available: true, baselineConfirmedAt: baseline.confirmedAt ?? null, ...coverage(newItems, hasEstablished, { emptyReached: true }) }
-      : { available: false, reason: 'Kein bestätigter Datenstand; mit --confirm-baseline bestätigen.' },
+      : { available: false, reason: staleBaseline
+        ? 'Alter Patreon-RSS-Datenstand oder alte Entscheidungen sind nicht bestätigt; mit --confirm-baseline neu bestätigen.'
+        : 'Kein bestätigter Datenstand; mit --confirm-baseline bestätigen.' },
     questionableCategories: categories.filter(category => category.questionable).map(category => category.name),
     categories,
     rubrics: chapterResults.rubrics,
@@ -141,7 +129,11 @@ export async function aggregate({ dataDir = defaultDataDir, confirmBaseline = fa
     },
   ];
   if (confirmBaseline) {
-    outputs.push({ path: path('baseline'), data: { confirmedAt: generatedAt, versionKeys: versions.map(version => version.key).sort() } });
+    outputs.push({ path: path('baseline'), data: {
+      confirmedAt: generatedAt,
+      versionKeys: versions.map(version => version.key).sort(),
+      ...(hasLegacyDecisions ? { legacyPatreonDecisions: legacyDecisions } : {}),
+    } });
   }
   await writeAllAtomically(outputs);
 
@@ -149,7 +141,7 @@ export async function aggregate({ dataDir = defaultDataDir, confirmBaseline = fa
   log(`${items.length} Beiträge aus ${versions.length} Versionen; ${excludedShortVideos.length} Kurzvideos ausgeschlossen.`);
   log(`Abdeckung: ${all.assigned}/${all.items} (${all.percent ?? '–'} %), Ziel ${all.targetPercent} %.`);
   if (!all.targetReached) log(`WARNUNG: Abdeckung unter ${all.targetPercent} %, Ziel nicht erreicht.`);
-  if (!fresh.available) log('Abdeckung neuer Beiträge: nicht verfügbar (kein bestätigter Datenstand).');
+  if (!fresh.available) log(`Abdeckung neuer Beiträge: nicht verfügbar (${fresh.reason}).`);
   else {
     log(`Abdeckung neuer Beiträge mit etablierten Kategorien: ${fresh.assigned}/${fresh.items} (${fresh.percent ?? '–'} %).`);
     if (!fresh.targetReached) log(`WARNUNG: Abdeckung neuer Beiträge unter ${fresh.targetPercent} %, Ziel nicht erreicht.`);

@@ -32,6 +32,7 @@ const SERIES = [
 const NULLNUMMER = /^retro\s*kompott\s*[-–]?\s*die\s+nullnummer\b/iu;
 
 export function seriesKey(title) {
+  if (!title) return null;
   if (NULLNUMMER.test(title)) return 'podcast:0';
   for (const [format, number] of SERIES) {
     const value = number(title);
@@ -48,7 +49,7 @@ const isFull = version => !isPreview(version.title) && !isPartial(version.title)
 
 const MONTHS = 'january|february|march|april|may|june|july|august|september|october|november|december';
 export function normalizeTitle(title) {
-  return title.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')
+  return (title ?? '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')
     .replace(/\b(?:preview|vollversion)\b/gu, ' ')
     .replace(/\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b/gu, ' ')
     .replace(new RegExp(`\\b(?:${MONTHS})\\s+\\d{1,2},?\\s+\\d{4}\\b`, 'gu'), ' ')
@@ -76,6 +77,7 @@ function automaticEdges(versions) {
   const bySeries = new Map();
   const byTitle = new Map();
   for (const version of versions) {
+    if (!version.title || !version.publishedAt) continue;
     const key = seriesKey(version.title);
     if (key) {
       bySeries.set(key, [...(bySeries.get(key) ?? []), version]);
@@ -183,7 +185,7 @@ export function groupVersions(versions, decisions = { merge: [], separate: [] })
 
 export function compareVersions(a, b) {
   return SOURCE_ORDER.indexOf(a.source) - SOURCE_ORDER.indexOf(b.source)
-    || a.publishedAt.localeCompare(b.publishedAt)
+    || (a.publishedAt ?? '\uffff').localeCompare(b.publishedAt ?? '\uffff')
     || a.key.localeCompare(b.key);
 }
 

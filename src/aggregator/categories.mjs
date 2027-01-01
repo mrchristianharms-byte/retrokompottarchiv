@@ -4,7 +4,7 @@ export const COVERAGE_TARGET = 0.9;
 export function categorize(versions, catalog) {
   const names = new Set();
   for (const category of catalog.categories) {
-    if (category.regexes.some(regex => versions.some(version => regex.test(version.title)))) names.add(category.name);
+    if (category.regexes.some(regex => versions.some(version => version.title && regex.test(version.title)))) names.add(category.name);
   }
   const titleOnly = catalog.categories.some(category => category.titleOnly && names.has(category.name));
   if (!titleOnly) {
@@ -47,8 +47,8 @@ export function categoryReport(items, catalog) {
       durationSecondsKnown: known,
       durationHoursKnown: hours(known),
       unknownDurationCount: members.filter(item => item.durationSeconds === null).length,
-      firstPublishedAt: members[0]?.publishedAt ?? null,
-      lastPublishedAt: members.at(-1)?.publishedAt ?? null,
+      firstPublishedAt: members.find(item => item.publishedAt)?.publishedAt ?? null,
+      lastPublishedAt: members.filter(item => item.publishedAt).at(-1)?.publishedAt ?? null,
       // A category is a recurring series; a single hit cannot establish one.
       questionable: members.length <= 1,
       items: members.map(item => ({ id: item.id, title: item.title, publishedAt: item.publishedAt })),

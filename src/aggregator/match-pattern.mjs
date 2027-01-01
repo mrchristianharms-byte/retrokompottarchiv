@@ -8,11 +8,11 @@ const defaultDataDir = path.resolve(path.dirname(fileURLToPath(import.meta.url))
 // Same flags as the category catalog, so a tested pattern behaves identically there.
 export function matchPattern(items, pattern) {
   const regex = new RegExp(pattern, 'iu');
-  return items.filter(item => item.versions.some(version => regex.test(version.title)));
+  return items.filter(item => item.versions.some(version => version.title && regex.test(version.title)));
 }
 
 export function formatMatch(item) {
-  return `${item.publishedAt.slice(0, 10)}  ${item.categories.join('|') || '-'}  ${item.title}`;
+  return `${item.publishedAt?.slice(0, 10) ?? '–'}  ${item.categories.join('|') || '-'}  ${item.title ?? '–'}`;
 }
 
 async function main([pattern]) {

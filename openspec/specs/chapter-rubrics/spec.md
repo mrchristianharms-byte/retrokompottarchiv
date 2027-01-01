@@ -7,7 +7,7 @@ Macht gesprochene Kapitel aus lokalen Veröffentlichungen über wiederkehrende R
 ## Requirements
 
 ### Requirement: Kapitel veröffentlichungsbezogen erhalten
-Der Aggregator SHALL vorhandene Kapitel der importierten RSS- und Patreon-Veröffentlichungen mit Titel und Startsekunde an der jeweiligen Version im Aggregat ausgeben.
+Der Aggregator SHALL tatsächlich verfügbare Kapitel der importierten Retrokompott-RSS- und Patreon-Apify-Veröffentlichungen mit Titel und Startsekunde an der jeweiligen Version im Aggregat ausgeben. Kapitel aus dem früheren Patreon-RSS-Bestand MUST NOT übernommen werden.
 
 #### Scenario: Beitrag mit mehreren Veröffentlichungen
 - **WHEN** ein Beitrag mehrere Versionen enthält und nur eine davon Kapitel besitzt
@@ -25,19 +25,23 @@ Der Aggregator SHALL vorhandene Kapitel der importierten RSS- und Patreon-Veröf
 - **WHEN** ein vorhandenes Kapitel keinen gültigen Titel oder keine nichtnegative ganzzahlige Startsekunde besitzt
 - **THEN** meldet der Aggregator den betroffenen Eingang und ersetzt keine bestehenden Ergebnisse durch eine erfolgreiche Ausgabe
 
+#### Scenario: Ehemalige Patreon-RSS-Kapitel
+- **WHEN** der alte Patreon-RSS-Bestand Kapitel enthält, der neue Apify-Post aber keine tatsächlichen Kapitel liefert
+- **THEN** werden die alten Kapitel nicht übertragen und für die Apify-Version keine Kapitel erfunden
+
 ### Requirement: Kapitelquelle pro Beitrag auswählen
-Der Aggregator SHALL für die beitragsbezogene Kapitelauswertung höchstens eine Veröffentlichung auswählen und ihre Kennung am Beitrag ausweisen. Retrokompott-RSS mit Kapiteln hat Vorrang vor Patreon mit Kapiteln.
+Der Aggregator SHALL für die beitragsbezogene Kapitelauswertung höchstens eine Veröffentlichung auswählen und ihre Kennung am Beitrag ausweisen. Retrokompott-RSS mit Kapiteln hat Vorrang vor tatsächlich vorhandenen Kapiteln eines Patreon-Apify-Posts.
 
 #### Scenario: Beide Quellen besitzen Kapitel
-- **WHEN** ein Beitrag eine Retrokompott-RSS-Version und eine Patreon-Version mit jeweils mindestens einem Kapitel enthält
+- **WHEN** ein Beitrag eine Retrokompott-RSS-Version und eine Patreon-Apify-Version mit jeweils mindestens einem Kapitel enthält
 - **THEN** wird die Retrokompott-RSS-Version als Kapitelquelle ausgewählt und nur ihre Kapitel fließen in Rubrik- und Prüfauswertungen ein
 
 #### Scenario: Patreon als Fallback
-- **WHEN** keine Retrokompott-RSS-Version des Beitrags Kapitel enthält, aber eine Patreon-Version Kapitel besitzt
+- **WHEN** keine Retrokompott-RSS-Version des Beitrags Kapitel enthält, aber eine Patreon-Apify-Version tatsächliche Kapitel besitzt
 - **THEN** wird die Patreon-Version als Kapitelquelle ausgewählt und ihre eigenen Titel und Startzeiten werden verwendet
 
 #### Scenario: Keine verfügbare Kapitelquelle
-- **WHEN** weder Retrokompott-RSS noch Patreon Kapitel zum Beitrag liefern
+- **WHEN** weder Retrokompott-RSS noch Patreon-Apify Kapitel zum Beitrag liefern
 - **THEN** wird keine Kapitelquelle ausgewählt und es werden keine Kapitel für den Beitrag erfunden
 
 #### Scenario: Kapitel ohne Rubrik oder nur Musik oder Kurzkapitel

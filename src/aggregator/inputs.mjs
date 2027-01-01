@@ -40,7 +40,8 @@ const isDuration = value => Number.isSafeInteger(value) && value > 0;
 function isPrivateLink(url) {
   try {
     const parsed = new URL(url);
-    return Boolean(parsed.username || parsed.password) || [...parsed.searchParams.keys()].some(key => /auth|token|key/i.test(key));
+    return !['http:', 'https:'].includes(parsed.protocol) || Boolean(parsed.username || parsed.password || parsed.hash)
+      || [...parsed.searchParams.keys()].some(key => /auth|token|key|secret|password|credential|signature|(?:^|[-_])sig(?:$|[-_])|policy|expires|x-amz-|x-goog-|hmac/i.test(key));
   } catch {
     return true;
   }
@@ -144,6 +145,11 @@ export function validateBaseline(file, data) {
   if (!isObject(data) || !Array.isArray(data.versionKeys) || !data.versionKeys.every(isText)) {
     fail(file, 'erwartet versionKeys als Liste');
   }
+  if (data.legacyPatreonDecisions !== undefined
+    && (!isObject(data.legacyPatreonDecisions)
+      || !pairList(data.legacyPatreonDecisions.merge) || !pairList(data.legacyPatreonDecisions.separate))) {
+    fail(file, 'legacyPatreonDecisions enthält ungültige Entscheidungen');
+  }
   return data;
 }
 
@@ -185,8 +191,23 @@ export function buildVersions({ rss, patreon, videos, playlists, ignoredPlaylist
   });
   const versions = [
     ...rss.map(episode('retrokompott-rss', 'rss', true)),
-    // Patreon versions never carry links or descriptions.
-    ...patreon.map(episode('retrokompott-patreon', 'patreon', false)),
+    ...patreon.map(post => ({
+      key: `patreon-apify:${post.id}`,
+      source: 'retrokompott-patreon',
+      title: isText(post.title) ? stripPrivateLinks(post.title) || null : null,
+      publishedAt: isDate(post.publishedAt) ? new Date(post.publishedAt).toISOString() : null,
+      durationSeconds: isDuration(post.durationSeconds) ? post.durationSeconds : null,
+      ...(Array.isArray(post.chapters) ? {
+        chapters: post.chapters.map(({ title, startSeconds }) => ({
+          title: stripPrivateLinks(title) || '[Privater Link entfernt]', startSeconds,
+        })),
+      } : {}),
+      ...(withoutAuth(post.url) ? { url: withoutAuth(post.url) } : {}),
+      ...(isText(post.postType) ? { postType: post.postType } : {}),
+      isPublic: typeof post.isPublic === 'boolean' ? post.isPublic : null,
+      isPaid: typeof post.isPaid === 'boolean' ? post.isPaid : null,
+      ...(post.isPublic === false ? { accessNotice: 'Inhalt auf Patreon nur für berechtigte Mitglieder zugänglich' } : {}),
+    })),
   ];
   const excludedShortVideos = [];
   const unknownDurationVideos = [];

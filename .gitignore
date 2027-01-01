@@ -3,6 +3,7 @@ node_modules/
 /docs/
 .env
 /src/data/retrokompott-patreon-public.json
+/src/data/.patreon-apify-*/
 /src/data/retrokompott-patreon-themen.json
 /src/data/.rss-import-*/
 /src/data/retrokompott-aggregated.json

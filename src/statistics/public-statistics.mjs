@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildItems, FILES } from '../aggregator/aggregate.mjs';
+import { buildItems, FILES } from '../aggregator/shared.mjs';
 import {
   buildVersions, readInput, validateCatalog, validateEpisodes, validatePlaylists, validateVideos,
 } from '../aggregator/inputs.mjs';
