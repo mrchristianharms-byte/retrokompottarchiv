@@ -126,6 +126,8 @@ Retro-Talk-Interviews erhalten direkt die Rubrik `Interview`. Retro-Facts-Kapite
 
 ## development
 
+Tests ausführen: `npm test`; mit Coverage: `npm run test:coverage`. Die Testdateien unter `test/` folgen der Verzeichnisstruktur von `src/` und sind nach dem getesteten Modul benannt; Integrationstests stehen beim jeweiligen Einstiegspunkt. Aggregator-Tests verwenden ausschließlich lokale Daten aus `src/data/`; fehlen benötigte Dateien, werden die betroffenen Tests mit Hinweis übersprungen. Deshalb sind künstliche Fehler- und Grenzfälle dort nicht mehr abgedeckt.
+
 Wird komplett per Github Copilot und OpenSpec gemacht, Skillaufrufe direkt in VS Code.
 
 ```sh

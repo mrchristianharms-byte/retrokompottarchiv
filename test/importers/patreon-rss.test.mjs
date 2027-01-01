@@ -8,12 +8,12 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { backfillPatreon, importPatreon, normalizePatreonEpisode } from '../src/importers/patreon-rss.mjs';
-import { importRss } from '../src/importers/retrokompott-rss.mjs';
-import { parseFeed } from '../src/importers/rss-import.mjs';
+import { backfillPatreon, importPatreon, normalizePatreonEpisode } from '../../src/importers/patreon-rss.mjs';
+import { importRss } from '../../src/importers/retrokompott-rss.mjs';
+import { parseFeed } from '../../src/importers/rss-import.mjs';
 
 const execFileAsync = promisify(execFile);
-const entrypoint = fileURLToPath(new URL('../src/importers/patreon-rss.mjs', import.meta.url));
+const entrypoint = fileURLToPath(new URL('../../src/importers/patreon-rss.mjs', import.meta.url));
 const initialDate = 'Mon, 09 Sep 2019 20:42:00 +0000';
 const newerDate = 'Tue, 10 Sep 2019 20:42:00 +0000';
 const olderDate = 'Sun, 08 Sep 2019 20:42:00 +0000';
@@ -46,7 +46,7 @@ async function setup(t, initialXml) {
   };
 }
 
-test('fehlende Konfiguration beendet den Befehl ohne Import', async t => {
+test('Patreon: fehlende Konfiguration beendet den Befehl ohne Import', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'patreon-config-test-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const env = { ...process.env };
@@ -59,7 +59,7 @@ test('fehlende Konfiguration beendet den Befehl ohne Import', async t => {
   });
 });
 
-test('Patreon importiert getrennt, berücksichtigt Datum und GUID und behandelt 304 und HTTP-Fehler', async t => {
+test('Patreon: importiert getrennt, berücksichtigt Datum und GUID und behandelt 304 und HTTP-Fehler', async t => {
   const { directory, state, path, url } = await setup(t, rss(item('initial')));
   const publicPath = join(directory, 'public.json');
   await writeFile(publicPath, 'bestehende öffentliche Daten');
@@ -94,9 +94,9 @@ test('Patreon importiert getrennt, berücksichtigt Datum und GUID und behandelt 
   const isolatedImporters = join(directory, 'src', 'importers');
   await mkdir(isolatedImporters, { recursive: true });
   for (const name of ['patreon-rss.mjs', 'rss-import.mjs', 'retrokompott-rss.mjs']) {
-    await copyFile(fileURLToPath(new URL(`../src/importers/${name}`, import.meta.url)), join(isolatedImporters, name));
+    await copyFile(fileURLToPath(new URL(`../../src/importers/${name}`, import.meta.url)), join(isolatedImporters, name));
   }
-  await symlink(fileURLToPath(new URL('../node_modules', import.meta.url)), join(directory, 'node_modules'));
+  await symlink(fileURLToPath(new URL('../../node_modules', import.meta.url)), join(directory, 'node_modules'));
   const env = { ...process.env, PATREON_URL: url };
   delete env.PATREON_RSS_URL;
   await assert.rejects(execFileAsync(process.execPath, [join(isolatedImporters, 'patreon-rss.mjs')], {
@@ -118,7 +118,7 @@ test('Patreon importiert getrennt, berücksichtigt Datum und GUID und behandelt 
   assert.equal(await readFile(path, 'utf8'), previous);
 });
 
-test('Patreon folgt keinen Weiterleitungen mit privater Feed-URL', async t => {
+test('Patreon: folgt keinen Weiterleitungen mit privater Feed-URL', async t => {
   const { path, url, state } = await setup(t, rss(item('initial')));
   const destination = await setup(t, rss(item('unexpected')));
   state.status = 302;
@@ -127,7 +127,7 @@ test('Patreon folgt keinen Weiterleitungen mit privater Feed-URL', async t => {
   assert.equal(destination.state.headers.length, 0);
 });
 
-test('auth-Links fehlen bereits nach Konvertierung und dauerhaft in der JSON-Datei', async t => {
+test('Patreon: auth-Links fehlen bereits nach Konvertierung und dauerhaft in der JSON-Datei', async t => {
   const description = '00:00:01 Start https://example.test/public\n'
     + '00:01:00 Mitte https://example.test/path(foo)?x=1&%61uth=private-text\n'
     + '00:02:00 Ende https://example.test/chapter?x=1&amp;AUTH=private-chapter '
@@ -153,7 +153,7 @@ test('auth-Links fehlen bereits nach Konvertierung und dauerhaft in der JSON-Dat
   await assert.rejects(importRss({ path, url }), /Ungueltige Episodendaten/);
 });
 
-test('Patreon-Rückfüllung ergänzt Laufzeiten ohne auth-Links und folgt keinen Weiterleitungen', async t => {
+test('Patreon: Rückfüllung ergänzt Laufzeiten ohne auth-Links und folgt keinen Weiterleitungen', async t => {
   const audio = 'https://example.test/audio?auth=private-audio';
   const { path, url, state } = await setup(t, rss(item('a', initialDate, 'Testfolge', audio)));
   assert.equal(await importPatreon({ path, url }), 1);

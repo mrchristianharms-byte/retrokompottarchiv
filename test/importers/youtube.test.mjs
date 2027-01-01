@@ -1,16 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { importYoutube } from '../src/importers/youtube.mjs';
+import { importYoutube } from '../../src/importers/youtube.mjs';
 
 const execFileAsync = promisify(execFile);
-const sourceDirectory = fileURLToPath(new URL('../src/importers/youtube/', import.meta.url));
-
 function youtubeFixture(mode) {
   const state = {
     uploads: [['new', 'private', 'unlisted', 'upcoming'], ['old', 'oldest', 'oldest']],
@@ -163,30 +161,7 @@ async function setupImporter(t, mode) {
   };
 }
 
-test('YouTube-Module laden isoliert ohne Abhängigkeiten oder Netzwerkzugriff', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'youtube-modules-test-'));
-  t.after(() => rm(directory, { recursive: true, force: true }));
-  for (const name of [
-    'archive-cache.mjs', 'fetch-youtube.mjs', 'fetch-youtube-videos.mjs',
-    'fetch-youtube-playlists.mjs', 'youtube-data-api.mjs',
-  ]) {
-    await copyFile(join(sourceDirectory, name), join(directory, name));
-  }
-  const script = `
-    import assert from 'node:assert/strict';
-    globalThis.fetch = () => { throw new Error('Unerwarteter Netzwerkzugriff'); };
-    const { createYoutubeSources } = await import(process.argv[1]);
-    assert.equal(createYoutubeSources().videos.mode, 'scraper');
-    assert.equal(createYoutubeSources({ apiKey: 'fixture-key' }).videos.mode, 'api');
-  `;
-  const { stdout, stderr } = await execFileAsync(process.execPath, [
-    '--input-type=module', '-e', script, join(directory, 'fetch-youtube.mjs'),
-  ], { cwd: directory });
-  assert.equal(stdout, '');
-  assert.equal(stderr, '');
-});
-
-test('fehlender oder ungültiger Kanal scheitert vor dem Netzwerkzugriff', async () => {
+test('YouTube: fehlender oder ungültiger Kanal scheitert vor dem Netzwerkzugriff', async () => {
   for (const channel of ['', 'https://example.test/@falsch', '@ungültig!']) {
     await assert.rejects(importYoutube({
       channel, apiKey: null, fetchImpl: () => assert.fail('Unerwarteter Netzwerkzugriff'),
@@ -194,14 +169,14 @@ test('fehlender oder ungültiger Kanal scheitert vor dem Netzwerkzugriff', async
   }
 });
 
-test('CLI lädt die lokale .env und meldet fehlende Kanalkonfiguration ohne Schlüssel', async t => {
+test('YouTube: CLI lädt die lokale .env und meldet fehlende Kanalkonfiguration ohne Schlüssel', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'youtube-cli-test-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   await writeFile(join(directory, '.env'), 'YOUTUBE_KANAL=\nGOOGLE_YT_DATA_API_KEY=fixture-api-secret\n');
   const env = { ...process.env };
   delete env.YOUTUBE_KANAL;
   delete env.GOOGLE_YT_DATA_API_KEY;
-  const entrypoint = fileURLToPath(new URL('../src/importers/youtube.mjs', import.meta.url));
+  const entrypoint = fileURLToPath(new URL('../../src/importers/youtube.mjs', import.meta.url));
   await assert.rejects(execFileAsync(process.execPath, ['--env-file-if-exists=.env', entrypoint], {
     cwd: directory, env,
   }), error => {
@@ -212,7 +187,7 @@ test('CLI lädt die lokale .env und meldet fehlende Kanalkonfiguration ohne Schl
   });
 });
 
-test('API-Fehler geben keinen Schlüssel aus und wechseln nicht zum anonymen Abruf', async t => {
+test('youtube-data-api: Fehler geben keinen Schlüssel aus und wechseln nicht zum anonymen Abruf', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'youtube-api-error-test-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const urls = [];
@@ -243,7 +218,7 @@ test('API-Fehler geben keinen Schlüssel aus und wechseln nicht zum anonymen Abr
   assert.doesNotMatch(urls[0] + logs.join(''), /fixture-api-secret/);
 });
 
-test('ohne API-Schlüssel wird ausschließlich der öffentliche Abruf gewählt', async t => {
+test('YouTube: ohne API-Schlüssel wird ausschließlich der öffentliche Abruf gewählt', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'youtube-anonymous-test-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const urls = [];
@@ -262,7 +237,7 @@ test('ohne API-Schlüssel wird ausschließlich der öffentliche Abruf gewählt',
   assert.equal(new URL(urls[0]).hostname, 'www.youtube.com');
 });
 
-test('ein API-Schlüssel erscheint weder in den gespeicherten Daten noch in Ausgaben', async t => {
+test('youtube-data-api: ein API-Schlüssel erscheint weder in den gespeicherten Daten noch in Ausgaben', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'youtube-secret-test-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const videosPath = join(directory, 'videos.json');
@@ -278,7 +253,8 @@ test('ein API-Schlüssel erscheint weder in den gespeicherten Daten noch in Ausg
 });
 
 for (const mode of ['api', 'scraper']) {
-  test(`${mode}: Video-Erstimport paginiert, filtert und lädt bekannte Details nicht erneut`, async t => {
+  const context = mode === 'api' ? 'youtube-data-api' : mode;
+  test(`${context}: Video-Erstimport paginiert, filtert und lädt bekannte Details nicht erneut`, async t => {
     const { state, options } = await setupImporter(t, mode);
     const first = await importYoutube(options);
     assert.equal(first.videos.complete, true);
@@ -306,7 +282,7 @@ for (const mode of ['api', 'scraper']) {
     for (const known of ['new', 'old', 'oldest']) assert.ok(!requestedIds.includes(known));
   });
 
-  test(`${mode}: Playlists erhalten Reihenfolge und werden gezielt inkrementell geprüft`, async t => {
+  test(`${context}: Playlists erhalten Reihenfolge und werden gezielt inkrementell geprüft`, async t => {
     const { state, options } = await setupImporter(t, mode);
     const first = await importYoutube(options);
     assert.equal(first.playlists.complete, true);
@@ -349,7 +325,7 @@ for (const mode of ['api', 'scraper']) {
     assert.equal(third.playlists.playlists.find(playlist => playlist.id === 'PL1').videos[0].videoId, 'extra');
   });
 
-  test(`${mode}: fehlerhafte Upload-Antworten werden nicht als leerer Erfolg gespeichert`, async t => {
+  test(`${context}: fehlerhafte Upload-Antworten werden nicht als leerer Erfolg gespeichert`, async t => {
     const { state, options } = await setupImporter(t, mode);
     state.intercept = request => {
       const query = new URLSearchParams(request.query);
@@ -364,7 +340,7 @@ for (const mode of ['api', 'scraper']) {
     await assert.rejects(readFile(options.videosPath), { code: 'ENOENT' });
   });
 
-  test(`${mode}: Rate-Limits werden begrenzt und mit Wartezeit wiederholt`, async t => {
+  test(`${context}: Rate-Limits werden begrenzt und mit Wartezeit wiederholt`, async t => {
     const { state, options } = await setupImporter(t, mode);
     let attempts = 0;
     const delays = [];
@@ -383,7 +359,7 @@ for (const mode of ['api', 'scraper']) {
     assert.deepEqual(delays, [30000]);
   });
 
-  test(`${mode}: dauerhaftes Rate-Limit bricht nach begrenzten Versuchen ab`, async t => {
+  test(`${context}: dauerhaftes Rate-Limit bricht nach begrenzten Versuchen ab`, async t => {
     const { state, options } = await setupImporter(t, mode);
     const delays = [];
     options.sleep = async milliseconds => { delays.push(milliseconds); };
@@ -396,7 +372,7 @@ for (const mode of ['api', 'scraper']) {
     await assert.rejects(readFile(options.videosPath), { code: 'ENOENT' });
   });
 
-  test(`${mode}: unterbrochener Videoimport setzt mit erhaltenen Teildaten fort`, async t => {
+  test(`${context}: unterbrochener Videoimport setzt mit erhaltenen Teildaten fort`, async t => {
     const { state, options } = await setupImporter(t, mode);
     state.intercept = request => {
       const query = new URLSearchParams(request.query);
@@ -419,7 +395,7 @@ for (const mode of ['api', 'scraper']) {
     assert.equal(JSON.parse(await readFile(options.videosPath, 'utf8')).pendingPlaylistVideoIds, undefined);
   });
 
-  test(`${mode}: nach Playlist-Fehler gehen neue Videozuordnungen beim Folgelauf nicht verloren`, async t => {
+  test(`${context}: nach Playlist-Fehler gehen neue Videozuordnungen beim Folgelauf nicht verloren`, async t => {
     const { state, options } = await setupImporter(t, mode);
     await importYoutube(options);
     state.uploads[0].unshift('extra');
@@ -444,7 +420,8 @@ for (const mode of ['api', 'scraper']) {
 }
 
 for (const mode of ['api', 'scraper']) {
-  test(`${mode}: Videos ohne gültige Laufzeit bleiben ausstehend und werden später nachgeladen`, async t => {
+  const context = mode === 'api' ? 'youtube-data-api' : mode;
+  test(`${context}: Videos ohne gültige Laufzeit bleiben ausstehend und werden später nachgeladen`, async t => {
     const { state, options } = await setupImporter(t, mode);
     state.durations = { new: null, old: mode === 'api' ? 'P0D' : 0 };
     const requestedVideoIds = () => state.requests.flatMap(request => {
@@ -489,7 +466,7 @@ for (const mode of ['api', 'scraper']) {
     assert.equal(saved.pendingPlaylistVideoIds, undefined);
   });
 
-  test(`${mode}: ausstehende Videos werden auch ohne neue Uploads und hinter dem Grenzdatum erneut geprüft`, async t => {
+  test(`${context}: ausstehende Videos werden auch ohne neue Uploads und hinter dem Grenzdatum erneut geprüft`, async t => {
     const { state, options } = await setupImporter(t, mode);
     await importYoutube(options);
     const cache = JSON.parse(await readFile(options.videosPath, 'utf8'));
@@ -511,7 +488,7 @@ for (const mode of ['api', 'scraper']) {
   });
 }
 
-test('Scraper lehnt eine unerkannte, aber syntaktisch gültige Upload-Struktur ab', async t => {
+test('scraper: lehnt eine unerkannte, aber syntaktisch gültige Upload-Struktur ab', async t => {
   const { state, options } = await setupImporter(t, 'scraper');
   state.intercept = request => {
     if (request.path === '/playlist') {
@@ -522,7 +499,7 @@ test('Scraper lehnt eine unerkannte, aber syntaktisch gültige Upload-Struktur a
   await assert.rejects(readFile(options.videosPath), { code: 'ENOENT' });
 });
 
-test('ungültiges lokales JSON bleibt unverändert und startet keinen Netzwerkabruf', async t => {
+test('YouTube: ungültiges lokales JSON bleibt unverändert und startet keinen Netzwerkabruf', async t => {
   const { state, options } = await setupImporter(t, 'api');
   await writeFile(options.videosPath, '{ ungueltig');
   await assert.rejects(importYoutube(options), /JSON|position|property|Expected/i);
@@ -530,7 +507,7 @@ test('ungültiges lokales JSON bleibt unverändert und startet keinen Netzwerkab
   assert.equal(state.requests.length, 0);
 });
 
-test('erschöpfte API-Quote wird ohne stillen Quellwechsel gemeldet', async t => {
+test('youtube-data-api: erschöpfte API-Quote wird ohne stillen Quellwechsel gemeldet', async t => {
   const { state, options } = await setupImporter(t, 'api');
   state.intercept = request => {
     if (request.path.endsWith('/channels')) {

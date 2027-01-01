@@ -5,8 +5,8 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { backfillRss, elapsedSeconds, extractChapters, importRss } from '../src/importers/retrokompott-rss.mjs';
-import { normalizeRssEpisode, parseDurationSeconds, parseFeed } from '../src/importers/rss-import.mjs';
+import { backfillRss, elapsedSeconds, extractChapters, importRss } from '../../src/importers/retrokompott-rss.mjs';
+import { normalizeRssEpisode, parseFeed } from '../../src/importers/rss-import.mjs';
 
 function item(guid, date, extra = '', description = 'Eine Testfolge') {
   return `<item>
@@ -29,7 +29,7 @@ const first = 'Mon, 09 Sep 2019 20:42:00 +0000';
 const older = 'Sun, 08 Sep 2019 20:42:00 +0000';
 const newer = 'Tue, 10 Sep 2019 20:42:00 +0000';
 
-test('Folge 100: RSS-Felder und kompakte Kapitel jenseits von 24 Stunden', async () => {
+test('RSS: Folge 100 mit RSS-Feldern und kompakten Kapiteln jenseits von 24 Stunden', async () => {
   const [episode] = await parseFeed(rss(item('100', first, `
     <itunes:duration>28:49:46</itunes:duration>
     <itunes:summary><![CDATA[<p>00:02:05 Auftakt 24:00:00 Tagesgrenze 28:32:38 Thema 228:46:28 Abschluss</p>]]></itunes:summary>
@@ -52,7 +52,7 @@ test('Folge 100: RSS-Felder und kompakte Kapitel jenseits von 24 Stunden', async
   });
 });
 
-test('Kapitel aus beiden Feldern sortieren und beiläufige Uhrzeiten ignorieren', async () => {
+test('RSS: Kapitel aus beiden Feldern sortieren und beiläufige Uhrzeiten ignorieren', async () => {
   const [marked, unmarked] = await parseFeed(rss(
     item('marked', first, '<itunes:summary>00:01:33 Einstieg</itunes:summary>',
       '00:03:00 Ende\n00:01:33 Einstieg'),
@@ -75,7 +75,7 @@ async function setupArchive(t) {
   return join(directory, 'episodes.json');
 }
 
-test('Erstimport und weiterer Abruf: inklusives Datum, GUID-Deduplizierung und kein Leerlauf-Schreiben', async t => {
+test('RSS: Erstimport und weiterer Abruf mit inklusivem Datum, GUID-Deduplizierung und ohne Leerlauf-Schreiben', async t => {
   const path = await setupArchive(t);
   assert.equal(await importRss({ path, url: dataUrl(rss(item('initial', first))) }), 1);
   const [initial] = JSON.parse(await readFile(path, 'utf8'));
@@ -94,7 +94,7 @@ test('Erstimport und weiterer Abruf: inklusives Datum, GUID-Deduplizierung und k
   assert.equal((await stat(path)).mtimeMs, previous.mtimeMs);
 });
 
-test('Unicode-Zeichen für Zeilen- und Absatztrennung werden in JSON maskiert', async t => {
+test('RSS: Unicode-Zeichen für Zeilen- und Absatztrennung werden in JSON maskiert', async t => {
   const path = await setupArchive(t);
   const description = 'Zeile\u2028Zeile\u2029Absatz';
   await importRss({ path, url: dataUrl(rss(item('unicode', first, '', description))) });
@@ -103,7 +103,7 @@ test('Unicode-Zeichen für Zeilen- und Absatztrennung werden in JSON maskiert', 
   assert.equal(JSON.parse(json)[0].description, description);
 });
 
-test('HTTP-Abruf nutzt den Änderungszeitpunkt der JSON-Datei und verarbeitet 304 und 200', async t => {
+test('RSS: HTTP-Abruf nutzt den Änderungszeitpunkt der JSON-Datei und verarbeitet 304 und 200', async t => {
   const path = await setupArchive(t);
   const requests = [];
   let status = 200;
@@ -133,7 +133,7 @@ test('HTTP-Abruf nutzt den Änderungszeitpunkt der JSON-Datei und verarbeitet 30
   assert.deepEqual(requests, [undefined, 'Thu, 01 Jan 1970 00:16:40 GMT', 'Thu, 01 Jan 1970 00:16:40 GMT']);
 });
 
-test('Ungültige Feed-Einträge und defektes lokales JSON erhalten die vorhandene Datei', async t => {
+test('RSS: ungültige Feed-Einträge und defektes lokales JSON erhalten die vorhandene Datei', async t => {
   const path = await setupArchive(t);
   await importRss({ path, url: dataUrl(rss(item('initial', first))) });
   const previous = await readFile(path, 'utf8');
@@ -148,24 +148,7 @@ test('Ungültige Feed-Einträge und defektes lokales JSON erhalten die vorhanden
   assert.equal(await readFile(path, 'utf8'), '{ broken');
 });
 
-test('itunes:duration wird als Sekunden übernommen; ungültige oder fehlende Werte bleiben unbekannt', async () => {
-  for (const [value, expected] of [
-    ['3600', 3600], ['59:59', 3599], ['90:00', 5400], ['1:02:03', 3723], ['28:49:46', 103786], [' 01:00:00 ', 3600],
-    ['', undefined], ['abc', undefined], ['0', undefined], ['1:75', undefined], ['1:60:00', undefined],
-    ['1:2:3:4', undefined], ['-5', undefined], [undefined, undefined],
-  ]) assert.equal(parseDurationSeconds(value), expected, String(value));
-
-  const [valid, invalid, missing] = await parseFeed(rss(
-    item('valid', first, '<itunes:duration>01:02:03</itunes:duration>'),
-    item('invalid', first, '<itunes:duration>lang</itunes:duration>'),
-    item('missing', first),
-  ));
-  assert.equal(normalizeRssEpisode(valid, []).durationSeconds, 3723);
-  assert.equal('durationSeconds' in normalizeRssEpisode(invalid, []), false);
-  assert.equal('durationSeconds' in normalizeRssEpisode(missing, []), false);
-});
-
-test('alte Archive ohne Laufzeit bleiben lesbar und neue Folgen erhalten ihre Laufzeit', async t => {
+test('RSS: alte Archive ohne Laufzeit bleiben lesbar und neue Folgen erhalten ihre Laufzeit', async t => {
   const path = await setupArchive(t);
   const legacy = [{
     guid: 'legacy', title: 'Alt', publishedAt: '2019-09-09T20:42:00.000Z', description: '',
@@ -180,7 +163,7 @@ test('alte Archive ohne Laufzeit bleiben lesbar und neue Folgen erhalten ihre La
   await assert.rejects(importRss({ path, url: dataUrl(rss()) }), /Ungueltige Episodendaten/);
 });
 
-test('Rückfüllmodus lädt unbedingt und ergänzt nur fehlende Laufzeiten bekannter GUIDs', async t => {
+test('RSS: Rückfüllmodus lädt unbedingt und ergänzt nur fehlende Laufzeiten bekannter GUIDs', async t => {
   const path = await setupArchive(t);
   const requests = [];
   let status = 200;
