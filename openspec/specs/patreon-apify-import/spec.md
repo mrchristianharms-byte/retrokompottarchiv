@@ -170,7 +170,7 @@ Der Import SHALL Kapitelmarken aus dem HTML-Inhalt eines Posts im RSS-kompatible
 - **THEN** werden keine Kapitel erfunden
 
 ### Requirement: Apify-Bestand und Zugangsdaten schützen
-Der Apify-Bestand SHALL versionierbar sein und MAY beim Website-Build für die separate Postzahl gelesen werden; die Bestandsdatei MUST NOT veröffentlicht werden. Tokens, Zugangsdaten und authentifizierte Links MUST NOT in gespeicherte Posts, Aggregationsausgaben, Logs oder Fehlermeldungen gelangen.
+Der Apify-Bestand SHALL versionierbar sein und MAY beim Website-Build für aggregierte Statistikkennzahlen gelesen werden; die Bestandsdatei MUST NOT veröffentlicht werden. Tokens, Zugangsdaten und authentifizierte Links MUST NOT in gespeicherte Posts, Aggregationsausgaben, Logs oder Fehlermeldungen gelangen.
 
 #### Scenario: Versionierter Bestand
 - **WHEN** der Apify-Bestand versioniert wird

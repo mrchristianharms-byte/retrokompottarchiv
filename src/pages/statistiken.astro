@@ -5,6 +5,11 @@ import { publicStatistics } from '../statistics/public-statistics.mjs';
 
 const statistics = await publicStatistics({ dataDir: resolve('src/data') });
 const number = new Intl.NumberFormat('de-DE');
+const formatDuration = hours => {
+  const days = Math.floor(hours / 24);
+  const remaining = Math.round((hours - days * 24) * 10) / 10;
+  return `${number.format(days)} ${days === 1 ? 'Tag' : 'Tage'} ${number.format(remaining)} ${remaining === 1 ? 'Stunde' : 'Stunden'}`;
+};
 const date = new Intl.DateTimeFormat('de-DE', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC',
 }).format(new Date(statistics.generatedAt));
@@ -24,32 +29,53 @@ const date = new Intl.DateTimeFormat('de-DE', {
       <header>
         <p class="eyebrow">Retrokompottarchiv</p>
         <h1>Das Archiv in Zahlen</h1>
-        <p class="intro">Ein Überblick über öffentliche Beiträge, Videos und wiederkehrende Themen.</p>
+        <p class="intro">Ein Überblick über öffentlich gelistete Beiträge, Videos und wiederkehrende Themen.</p>
       </header>
 
       <section aria-labelledby="umfang">
         <h2 id="umfang">Auf einen Blick</h2>
-        <div class="summary">
-          <div class="card">
-            <p class="value">{number.format(statistics.itemCount)}</p>
-            <p class="label">Beiträge</p>
-            <p class="detail">Eindeutige Inhalte aus öffentlichen Quellen</p>
-          </div>
-          <div class="card">
+        <p class="detail">YouTube, Podcast und Patreon bilden gemeinsam das Archiv. Sicher zugeordnete Versionen zählen als ein Beitrag.</p>
+        <div class="sources">
+          <div class="card source">
             <p class="value">{number.format(statistics.videoCount)}</p>
             <p class="label">YouTube-Videos</p>
-            <p class="detail">Ohne Videos bis fünf Minuten; unbekannte Laufzeiten bleiben enthalten</p>
+            <p class="detail">Alle Videos (ohne Shorts oder unter 5 min)</p>
           </div>
-          <div class="card">
+          <div class="card source">
             <p class="value">{number.format(statistics.podcastCount)}</p>
             <p class="label">Podcast-Beiträge</p>
-            <p class="detail">Eindeutige Beiträge mit öffentlicher RSS-Version</p>
+            <p class="detail">Alle Podcast Beiträge</p>
           </div>
-          <div class="card">
+          <div class="card source">
             <p class="value">{number.format(statistics.patreonPostCount)}</p>
             <p class="label">Patreon-Posts</p>
-            <p class="detail">Alle Posts, teils nur für Mitglieder lesbar; getrennt von der Beitragszahl</p>
+            <p class="detail">Alle Posts, teils nur für Mitglieder lesbar</p>
           </div>
+        </div>
+        <svg class="arrows" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <marker id="arrowhead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M0 0 L8 4 L0 8 Z" fill="currentColor"></path>
+            </marker>
+          </defs>
+          <g fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" marker-end="url(#arrowhead)">
+            <path d="M50 1 V35"></path>
+            <path d="M150 1 V35"></path>
+            <path d="M250 1 V35"></path>
+          </g>
+        </svg>
+        <div class="card overview">
+          <p class="value overview-value">{number.format(statistics.itemCount)}</p>
+          <p class="label">Beiträge</p>
+          <p class="detail">Eindeutige Inhalte aus allen drei Quellen</p>
+          <dl class="metrics">
+            <div><dt>Kategorien</dt><dd>{number.format(statistics.categoryCount)}</dd></div>
+            <div><dt>Video-Laufzeit</dt><dd>{formatDuration(statistics.videoHoursKnown)}</dd></div>
+            <div><dt>Beiträge mit Kategorie</dt><dd>{number.format(statistics.categorizedItemCount)}</dd></div>
+            <div><dt>Beiträge mit Kapiteln</dt><dd>{number.format(statistics.chapterItemCount)}</dd></div>
+            <div><dt>Podcast-Laufzeit</dt><dd>{formatDuration(statistics.podcastHoursKnown)}</dd></div>
+          </dl>
+          <p class="detail">Nur bekannte Laufzeiten: berücksichtigte YouTube-Videos einzeln, Podcasts je Beitrag mit der längsten RSS-Vollversion.</p>
         </div>
       </section>
 
@@ -80,7 +106,7 @@ const date = new Intl.DateTimeFormat('de-DE', {
 
       <footer>
         <p>Ein Beitrag kann mehreren Kategorien und ein Kapitel mehreren Rubriken zugeordnet sein.</p>
-        <p>Quellen: Retrokompott-RSS und YouTube für Beiträge und Ranglisten; Patreon für die Postzahl. Berechnungsstand: <time datetime={statistics.generatedAt}>{date} UTC</time>.</p>
+        <p>Quellen: Retrokompott-RSS, YouTube und Patreon. Berechnungsstand: <time datetime={statistics.generatedAt}>{date} UTC</time>.</p>
       </footer>
     </main>
   </body>
@@ -97,10 +123,20 @@ const date = new Intl.DateTimeFormat('de-DE', {
   h1 { font-size: clamp(2.2rem, 6vw, 4rem); line-height: 1.08; letter-spacing: -.04em; margin: .4rem 0 1rem; }
   h2 { font-size: 1.2rem; margin: 0 0 .5rem; }
   .intro { max-width: 40rem; color: #4a5754; font-size: 1.1rem; }
-  .summary, .rankings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
+  .sources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+  .rankings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
   .rankings { margin-top: 1rem; }
   .card { background: #fff; border: 1px solid #dce1db; border-radius: .75rem; padding: 1.5rem; }
   .value { color: #155e54; font-size: 2.5rem; font-weight: 750; line-height: 1; margin: 0 0 .4rem; }
+  .source { padding: clamp(.65rem, 2vw, 1.5rem); overflow-wrap: anywhere; }
+  .source .value { font-size: clamp(1.35rem, 4vw, 2.5rem); }
+  .arrows { display: block; width: 100%; height: 3rem; color: #176d5e; }
+  .overview { border-color: #b7d4ca; background: #fafffc; padding: clamp(1.5rem, 4vw, 2.5rem); }
+  .overview-value { font-size: clamp(3rem, 7vw, 4.5rem); }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .75rem; margin: 1.5rem 0 1rem; }
+  .metrics div { border-top: 2px solid #dcebe3; padding-top: .75rem; }
+  .metrics dt { color: #52615c; font-size: .85rem; }
+  .metrics dd { color: #155e54; font-size: 1.5rem; font-weight: 700; margin: .2rem 0 0; font-variant-numeric: tabular-nums; }
   .label { font-weight: 700; margin: 0; }
   .detail { color: #52615c; font-size: .9rem; margin: .35rem 0 0; }
   ol { padding-left: 1.8rem; margin: 1.1rem 0 0; }
@@ -108,4 +144,5 @@ const date = new Intl.DateTimeFormat('de-DE', {
   li span { display: inline-block; max-width: calc(100% - 4.5rem); vertical-align: top; }
   li strong { float: right; font-variant-numeric: tabular-nums; }
   footer { margin-top: 2rem; color: #52615c; font-size: .85rem; }
+  @media (max-width: 35rem) { .sources { gap: .4rem; } .source .detail { font-size: .75rem; } }
 </style>

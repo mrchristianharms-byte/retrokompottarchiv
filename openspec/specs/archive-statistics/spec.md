@@ -18,7 +18,7 @@ Das Archiv SHALL unter `/statistiken` eine deutschsprachige, statisch erzeugte S
 - **THEN** sind alle Kennzahlen und Ranglisten lesbar und die Seite benötigt kein clientseitiges JavaScript
 
 ### Requirement: Datenquellen abgrenzen
-Die Statistik SHALL öffentliche Retrokompott-RSS- und YouTube-Daten sowie öffentliche Kataloge für Beiträge und Ranglisten verwenden. Sie SHALL den Patreon-Bestand ausschließlich für die separate Anzahl der Posts verwenden. Das private Gesamtaggregat und private lokale Entscheidungen MUST NOT in ihre Berechnung oder Veröffentlichung einfließen.
+Die Statistik SHALL Retrokompott-RSS, YouTube, alle Patreon-Posts und die öffentlichen Kataloge für Beiträge und Ranglisten verwenden. Das private Gesamtaggregat und private lokale Entscheidungen MUST NOT in ihre Berechnung oder Veröffentlichung einfließen.
 
 #### Scenario: Private Daten vorhanden
 - **WHEN** das private Gesamtaggregat oder private lokale Entscheidungen vorhanden sind
@@ -26,51 +26,70 @@ Die Statistik SHALL öffentliche Retrokompott-RSS- und YouTube-Daten sowie öffe
 
 #### Scenario: Patreon-Bestand vorhanden
 - **WHEN** der Patreon-Bestand öffentliche und nur für Mitglieder lesbare Posts enthält
-- **THEN** zählt die separate Patreon-Postzahl alle Posts unabhängig von ihrem Zugangsstatus, ohne Postinhalte auszugeben oder die übrigen Kennzahlen und Ranglisten zu verändern
+- **THEN** fließen alle Posts unabhängig von ihrem Zugangsstatus in die Kennzahlen ein, ohne Postinhalte auszugeben
 
-#### Scenario: Keine öffentliche Kapitelquelle
-- **WHEN** ein öffentlicher Beitrag keine RSS-Version mit Kapiteln hat
-- **THEN** werden für ihn keine Patreon-Kapitel als Fallback verwendet
+#### Scenario: Patreon als Kapitelquelle
+- **WHEN** ein Beitrag keine RSS-Version mit Kapiteln, aber eine Patreon-Version mit Kapiteln besitzt
+- **THEN** werden die Patreon-Kapitel für die Rubrikauswertung verwendet
 
 #### Scenario: Ausgabe begrenzen
 - **WHEN** die Statistik veröffentlicht wird
 - **THEN** enthält sie ausschließlich benötigte Kennzahlen, öffentliche Kategorie- und Rubriknamen sowie den Datenstand, aber keine Beitrags- oder Kapitellisten
 
 ### Requirement: Archivumfang anzeigen
-Die Statistik SHALL die Anzahl eindeutiger öffentlicher Beiträge, berücksichtigter öffentlicher YouTube-Videos (Versionen), eindeutiger Podcast-Beiträge mit öffentlicher RSS-Version und Patreon-Posts getrennt und eindeutig beschriftet anzeigen.
+Die Statistik SHALL die Anzahl eindeutiger Beiträge, berücksichtigter YouTube-Videos (Versionen), eindeutiger Podcast-Beiträge mit öffentlicher RSS-Version und Patreon-Posts getrennt und eindeutig beschriftet anzeigen. Drei Pfeile SHALL die Quellen visuell mit der hervorgehobenen Beitragszahl verbinden.
 
 #### Scenario: Patreon-Posts und andere Versionen
 - **WHEN** ein Patreon-Post denselben Inhalt wie eine RSS- oder YouTube-Version betrifft
-- **THEN** zählt er einmal in der separaten Patreon-Postzahl und wird nicht zu den übrigen Kennzahlen addiert
+- **THEN** zählt er einmal in der Patreon-Postzahl und der zusammengeführte Inhalt einmal in der Beitragszahl
 
 #### Scenario: Mehrere Versionen eines Beitrags
-- **WHEN** öffentliche Veröffentlichungen anhand der bestehenden Aggregationsregeln demselben Beitrag zugeordnet werden
+- **WHEN** Veröffentlichungen anhand der bestehenden Aggregationsregeln demselben Beitrag zugeordnet werden
 - **THEN** zählt der Beitrag einmal und jede berücksichtigte YouTube-Version separat
 
 #### Scenario: Podcast-Beitrag mit mehreren Versionen
-- **WHEN** ein öffentlicher Beitrag mindestens eine RSS-Version besitzt
+- **WHEN** ein Beitrag mindestens eine RSS-Version besitzt
 - **THEN** zählt er genau einmal als Podcast-Beitrag, auch wenn weitere RSS- oder YouTube-Versionen vorliegen
 
 #### Scenario: Beitrag nur auf YouTube
-- **WHEN** ein öffentlicher Beitrag keine RSS-Version besitzt
+- **WHEN** ein Beitrag keine RSS-Version besitzt
 - **THEN** zählt er nicht als Podcast-Beitrag
 
 #### Scenario: Kurze und ungeklärte Videos
 - **WHEN** ein öffentliches YouTube-Video höchstens 300 Sekunden lang ist oder seine Laufzeit unbekannt ist
 - **THEN** wird es bei höchstens 300 Sekunden ausgeschlossen; bei unbekannter Laufzeit bleibt es entsprechend der bestehenden Aggregationsregel enthalten
 
+### Requirement: Weitere Kennzahlen zum Archiv anzeigen
+Die hervorgehobene Beitragsbox SHALL die Anzahl genutzter Kategorien, kategorisierter Beiträge und Beiträge mit Kapiteln sowie bekannte Video- und Podcastlaufzeiten getrennt in Tagen und verbleibenden Stunden anzeigen. Zehntelstunden SHALL erhalten bleiben.
+
+#### Scenario: Bekannte und unbekannte Laufzeiten
+- **WHEN** YouTube-Videos und RSS-Versionen bekannte und unbekannte Laufzeiten besitzen
+- **THEN** werden nur bekannte Laufzeiten berücksichtigt und die Einschränkung wird angezeigt
+
+#### Scenario: Videostunden
+- **WHEN** ein Beitrag mehrere berücksichtigte YouTube-Videos besitzt
+- **THEN** werden deren bekannte Laufzeiten einzeln zu den Videostunden addiert, auch wenn sie demselben Beitrag zugeordnet sind
+
+#### Scenario: Podcaststunden
+- **WHEN** ein Beitrag mehrere RSS-Versionen besitzt
+- **THEN** wird nur die längste bekannte RSS-Vollversion zu den Podcaststunden addiert; YouTube- und Patreon-Laufzeiten ersetzen keine unbekannte RSS-Laufzeit
+
+#### Scenario: Katalogeinträge ohne Treffer
+- **WHEN** eine Kategorie keinem Beitrag zugeordnet ist
+- **THEN** zählt sie nicht zu den genutzten Kategorien
+
 ### Requirement: Häufigste Kategorien anzeigen
-Die Statistik SHALL bis zu zehn Kategorien mit ihrer Anzahl eindeutiger öffentlicher Beiträge nach Häufigkeit absteigend anzeigen.
+Die Statistik SHALL bis zu zehn Kategorien mit ihrer Anzahl eindeutiger Beiträge nach Häufigkeit absteigend anzeigen.
 
 #### Scenario: Beitrag mit mehreren Kategorien
-- **WHEN** ein öffentlicher Beitrag mehreren Kategorien zugeordnet ist
+- **WHEN** ein Beitrag mehreren Kategorien zugeordnet ist
 - **THEN** zählt er einmal in jeder zugeordneten Kategorie und die Übersicht erläutert mögliche Mehrfachzuordnungen
 
 ### Requirement: Häufigste Rubriken anzeigen
 Die Statistik SHALL bis zu zehn übergeordnete Rubriken mit ihrer Anzahl zugeordneter Kapitelvorkommen nach Häufigkeit absteigend anzeigen.
 
 #### Scenario: Wiederholte Rubrik in einem Beitrag
-- **WHEN** mehrere geeignete Kapitel eines öffentlichen Beitrags derselben Rubrik zugeordnet sind
+- **WHEN** mehrere geeignete Kapitel eines Beitrags derselben Rubrik zugeordnet sind
 - **THEN** zählt jedes Kapitelvorkommen einzeln
 
 #### Scenario: Kapitel mit mehreren Rubriken

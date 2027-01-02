@@ -91,12 +91,32 @@ test('Statistikseite: Produktionsbuild zeigt öffentliche Zahlen, Einstieg und C
   assert.match(home, /href="\/retrokompottarchiv\/statistiken\/"/u);
   assert.match(html, /<html lang="de"/u);
   assert.doesNotMatch(html, /<script\b/iu);
-  const values = [...html.matchAll(/class="value"[^>]*>([^<]+)<\/p>/gu)].map(match => match[1]);
-  assert.deepEqual(values, [statistics.itemCount, statistics.videoCount, statistics.podcastCount, 2].map(value => format.format(value)));
+  const values = [...html.matchAll(/class="value(?: [^"]*)?"[^>]*>([^<]+)<\/p>/gu)].map(match => match[1]);
+  assert.deepEqual(values, [statistics.videoCount, statistics.podcastCount, 2, statistics.itemCount].map(value => format.format(value)));
+  const metrics = [...html.matchAll(/<dt[^>]*>([^<]+)<\/dt>\s*<dd[^>]*>([^<]+)<\/dd>/gu)]
+    .map(match => [decodeHTML(match[1]), decodeHTML(match[2])]);
+  const duration = hours => {
+    const days = Math.floor(hours / 24);
+    const remainder = Math.round(hours * 10) % 240 / 10;
+    return `${format.format(days)} ${days === 1 ? 'Tag' : 'Tage'} ${format.format(remainder)} ${remainder === 1 ? 'Stunde' : 'Stunden'}`;
+  };
+  assert.deepEqual(metrics, [
+    ['Kategorien', format.format(statistics.categoryCount)],
+    ['Video-Laufzeit', duration(statistics.videoHoursKnown)],
+    ['Beiträge mit Kategorie', format.format(statistics.categorizedItemCount)],
+    ['Beiträge mit Kapiteln', format.format(statistics.chapterItemCount)],
+    ['Podcast-Laufzeit', duration(statistics.podcastHoursKnown)],
+  ]);
+  const arrowGroup = html.match(/<g\b[^>]*marker-end="url\(#arrowhead\)"[^>]*>([\s\S]*?)<\/g>/u);
+  assert.ok(arrowGroup, 'Pfeile zur Beitragsbox fehlen');
+  assert.equal((arrowGroup[1].match(/<path\b/gu) ?? []).length, 3);
   assert.match(decoded, /YouTube-Videos/u);
+  assert.match(decoded, /Alle Videos \(ohne Shorts oder unter 5 min\)/u);
   assert.match(decoded, /Podcast-Beiträge/u);
+  assert.match(decoded, /Alle Podcast Beiträge/u);
   assert.match(decoded, /Patreon-Posts/u);
   assert.match(decoded, /teils nur für Mitglieder lesbar/u);
+  assert.match(decoded, /Nur bekannte Laufzeiten: berücksichtigte YouTube-Videos einzeln, Podcasts je Beitrag mit der längsten RSS-Vollversion/u);
   assert.match(decoded, /Nach eindeutigen Beiträgen/u);
   assert.match(decoded, /Nach Kapitelvorkommen/u);
   assert.match(decoded, /mehreren Kategorien und ein Kapitel mehreren Rubriken/u);
@@ -115,7 +135,22 @@ test('Statistikseite: Produktionsbuild zeigt öffentliche Zahlen, Einstieg und C
   const empty = await readFile(join(directory, 'docs/statistiken/index.html'), 'utf8');
   assert.match(empty, /Keine Kategorien zugeordnet/u);
   assert.match(empty, /Keine Rubriken zugeordnet/u);
-  assert.equal((empty.match(/class="value"[^>]*>0<\/p>/gu) ?? []).length, 4);
+  assert.equal((empty.match(/class="value(?: [^"]*)?"[^>]*>0<\/p>/gu) ?? []).length, 4);
+  assert.equal((empty.match(/<dd[^>]*>0<\/dd>/gu) ?? []).length, 3);
+  assert.equal((empty.match(/<dd[^>]*>0 Tage 0 Stunden<\/dd>/gu) ?? []).length, 2);
+
+  await writeFile(join(dataDir, FILES.rss), JSON.stringify([
+    { guid: 'rss', title: 'Podcast', publishedAt: '2024-01-01T00:00:00Z', durationSeconds: 86400 },
+  ]));
+  await writeFile(join(dataDir, FILES.videos), JSON.stringify({
+    complete: true, videos: [
+      { id: 'video', title: 'Video', publishedAt: '2024-01-01T00:00:00Z', durationSeconds: 95400 },
+    ],
+  }));
+  await build(directory);
+  const durations = await readFile(join(directory, 'docs/statistiken/index.html'), 'utf8');
+  assert.match(durations, /<dt[^>]*>Video-Laufzeit<\/dt>\s*<dd[^>]*>1 Tag 2,5 Stunden<\/dd>/u);
+  assert.match(durations, /<dt[^>]*>Podcast-Laufzeit<\/dt>\s*<dd[^>]*>1 Tag 0 Stunden<\/dd>/u);
 
   await rm(join(dataDir, FILES.rss));
   await assert.rejects(build(directory), error => {

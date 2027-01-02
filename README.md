@@ -12,8 +12,9 @@
 
 - Seite: <http://localhost:4321/retrokompottarchiv/statistiken/>.
 - Statisch, ohne clientseitiges JavaScript; CSS-Budget: 10.000 Bytes gzip.
-- Daten: öffentlicher RSS und YouTube für Beiträge und Ranglisten; Patreon für die separate Postzahl; keine privaten Entscheidungen.
-- Kennzahlen: eindeutige Beiträge, YouTube-Videos, Beiträge mit öffentlicher Podcast-Version und alle Patreon-Posts, einschließlich Posts für Mitglieder.
+- Daten: öffentlicher RSS, YouTube und alle Patreon-Posts, einschließlich Posts für Mitglieder; keine privaten Entscheidungen.
+- Die drei Quellen führen zu eindeutigen Beiträgen; Versionen desselben Beitrags werden nach den Aggregationsregeln zusammengeführt.
+- Kennzahlen: Quellenumfang, Beiträge, Kategorien, kategorisierte Beiträge, Beiträge mit Kapiteln sowie bekannte Video- und Podcastlaufzeiten in Tagen und Stunden. Die Videolaufzeit summiert berücksichtigte YouTube-Videos einzeln; die Podcastlaufzeit zählt je Beitrag die längste bekannte RSS-Vollversion.
 - Jeweils die zehn häufigsten Kategorien und Kapitelrubriken; Mehrfachzuordnungen sind möglich.
 - Videos bis einschließlich fünf Minuten ausgeschlossen, Videos ohne bekannte Laufzeit enthalten.
 - Build benötigt gültige RSS-, Patreon- und YouTube-Dateien in `src/data/fetch/` sowie Kategorien- und Rubrikdateien in `src/data/merge/`; YouTube-Dateien müssen `complete: true` enthalten.

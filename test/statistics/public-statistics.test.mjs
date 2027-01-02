@@ -24,8 +24,15 @@ async function fixture(t) {
     patreon: {
       version: 1,
       posts: [
-        { recordType: 'post', id: 'public', isPublic: true },
-        { recordType: 'post', id: 'members', isPublic: false, content: 'Nicht veröffentlichen' },
+        {
+          recordType: 'post', id: 'public', isPublic: true, title: 'Retrokompott Podcast 149',
+          publishedAt: date, durationSeconds: 1000, chapters: [{ title: 'Quickie Patreon', startSeconds: 0 }],
+        },
+        {
+          recordType: 'post', id: 'members', isPublic: false, title: 'Exklusive Reihe',
+          publishedAt: date, durationSeconds: 700, content: 'Nicht veröffentlichen',
+          chapters: [{ title: 'Quickie Mitglieder', startSeconds: 0 }, { title: 'Ende', startSeconds: 300 }],
+        },
       ],
     },
     videos: {
@@ -39,13 +46,19 @@ async function fixture(t) {
     },
     playlists: { complete: true, playlists: [] },
     catalog: {
-      categories: Array.from({ length: 12 }, (_, i) => ({
-        name: `Reihe ${String(i).padStart(2, '0')}`, status: 'established', patterns: ['Retrokompott'],
-      })),
+      categories: [
+        ...Array.from({ length: 12 }, (_, i) => ({
+          name: `Reihe ${String(i).padStart(2, '0')}`, status: 'established', patterns: ['Retrokompott'],
+        })),
+        { name: 'Ohne Treffer', status: 'established', patterns: ['Unpassendes Muster'] },
+      ],
     },
     rubricCatalog: {
       musicPatterns: [],
-      rubrics: ['Alpha', 'Beta'].map(name => ({ name, patterns: ['Quickie'], subrubrics: [] })),
+      rubrics: [
+        ...['Alpha', 'Beta'].map(name => ({ name, patterns: ['Quickie'], subrubrics: [] })),
+        { name: 'Ohne Treffer', patterns: ['Unpassendes Muster'], subrubrics: [] },
+      ],
     },
   };
   const write = (key, value) => writeFile(join(dataDir, FILES[key]), JSON.stringify(value));
@@ -57,26 +70,64 @@ test('Statistik: öffentliche Zahlen und Ranglisten berücksichtigen Versionen u
   const { dataDir } = await fixture(t);
   const result = await publicStatistics({ dataDir, now: new Date(date) });
   assert.equal(result.generatedAt, date);
-  assert.equal(result.itemCount, 3);
+  assert.equal(result.itemCount, 4);
   assert.equal(result.videoCount, 3);
   assert.equal(result.podcastCount, 2);
   assert.equal(result.patreonPostCount, 2);
+  assert.equal(result.categoryCount, 12);
+  assert.equal(result.categorizedItemCount, 2);
+  assert.equal(result.chapterItemCount, 2);
+  assert.equal(result.videoHoursKnown, 0.4);
+  assert.equal(result.podcastHoursKnown, 0.6);
   assert.deepEqual(result.categories, Array.from({ length: 10 }, (_, i) => ({
     name: `Reihe ${String(i).padStart(2, '0')}`, count: 2,
   })));
-  assert.deepEqual(result.rubrics, [{ name: 'Alpha', count: 2 }, { name: 'Beta', count: 2 }]);
-  assert.deepEqual(Object.keys(result).sort(), ['categories', 'generatedAt', 'itemCount', 'patreonPostCount', 'podcastCount', 'rubrics', 'videoCount']);
+  assert.deepEqual(result.rubrics, [{ name: 'Alpha', count: 3 }, { name: 'Beta', count: 3 }]);
+  assert.doesNotMatch(JSON.stringify(result), /Nicht veröffentlichen/u);
+  assert.deepEqual(Object.keys(result).sort(), [
+    'categories', 'categorizedItemCount', 'categoryCount', 'chapterItemCount', 'generatedAt', 'itemCount',
+    'patreonPostCount', 'podcastCount', 'podcastHoursKnown', 'rubrics', 'videoCount', 'videoHoursKnown',
+  ]);
+});
+
+test('Statistik: Video- und Podcaststunden berücksichtigen nur die jeweilige Quelle', async t => {
+  const { dataDir, data, write } = await fixture(t);
+  await write('rss', [
+    { ...data.rss[0], durationSeconds: 3600 },
+    { ...data.rss[1], durationSeconds: 5400 },
+    { guid: 'rss-150', title: 'Retrokompott Podcast 150', publishedAt: date },
+  ]);
+  await write('patreon', {
+    ...data.patreon,
+    posts: [{ ...data.patreon.posts[0], durationSeconds: 3600 }, data.patreon.posts[1]],
+  });
+  await write('videos', {
+    ...data.videos,
+    videos: [
+      { ...data.videos.videos[0], durationSeconds: 3600 },
+      { ...data.videos.videos[1], durationSeconds: 7200 },
+      { ...data.videos.videos[2], durationSeconds: 1800 },
+      data.videos.videos[3],
+      { id: 'another', title: 'Retrokompott Podcast 149', publishedAt: date, durationSeconds: 4500 },
+      { id: 'unknown-other', title: 'Ohne Laufzeit', publishedAt: date, durationSeconds: null },
+    ],
+  });
+  const result = await publicStatistics({ dataDir });
+  assert.equal(result.podcastCount, 2);
+  assert.equal(result.podcastHoursKnown, 1.5);
+  assert.equal(result.videoCount, 5);
+  assert.equal(result.videoHoursKnown, 4.8);
 });
 
 test('Statistik: reine YouTube-Beiträge zählen nicht als Podcast-Beiträge', async t => {
   const { dataDir, write } = await fixture(t);
   await write('rss', []);
   const result = await publicStatistics({ dataDir, now: new Date(date) });
-  assert.equal(result.itemCount, 3);
+  assert.equal(result.itemCount, 4);
   assert.equal(result.podcastCount, 0);
 });
 
-test('Statistik: Patreon-Posts zählen unabhängig vom Status nur in der separaten Zahl', async t => {
+test('Statistik: Patreon-Posts mit unbekanntem Status und fehlendem Datum bleiben eigenständige Beiträge', async t => {
   const { dataDir, data, write } = await fixture(t);
   const options = { dataDir, now: new Date(date) };
   const before = await publicStatistics(options);
@@ -86,7 +137,11 @@ test('Statistik: Patreon-Posts zählen unabhängig vom Status nur in der separat
   });
   const after = await publicStatistics(options);
   assert.equal(after.patreonPostCount, 3);
-  assert.deepEqual({ ...after, patreonPostCount: before.patreonPostCount }, before);
+  assert.equal(after.itemCount, before.itemCount + 1);
+  assert.equal(after.categorizedItemCount, before.categorizedItemCount + 1);
+  assert.equal(after.podcastCount, before.podcastCount);
+  assert.equal(after.videoHoursKnown, before.videoHoursKnown);
+  assert.equal(after.podcastHoursKnown, before.podcastHoursKnown);
 });
 
 test('Statistik: private Entscheidungen und Ausgabedateien beeinflussen das Ergebnis nicht', async t => {
@@ -125,5 +180,9 @@ test('Statistik: gültige leere Daten ergeben Nullwerte ohne Ranglisten', async 
   await write('videos', { complete: true, videos: [] });
   await write('patreon', { version: 1, posts: [] });
   const result = await publicStatistics({ dataDir, now: new Date(date) });
-  assert.deepEqual(result, { generatedAt: date, itemCount: 0, videoCount: 0, podcastCount: 0, patreonPostCount: 0, categories: [], rubrics: [] });
+  assert.deepEqual(result, {
+    generatedAt: date, itemCount: 0, videoCount: 0, podcastCount: 0, patreonPostCount: 0,
+    categoryCount: 0, categorizedItemCount: 0, chapterItemCount: 0, videoHoursKnown: 0, podcastHoursKnown: 0,
+    categories: [], rubrics: [],
+  });
 });
