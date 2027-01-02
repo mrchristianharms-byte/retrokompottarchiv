@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { importPatreon, normalizePatreonPost, readApifyBudget, readPatreonArchive, readPatreonDataset, runPatreonActor, writePatreonArchive } from '../../src/importers/patreon-apify.mjs';
+import { extractPatreonChapters, importPatreon, normalizePatreonPost, readApifyBudget, readPatreonArchive, readPatreonDataset, runPatreonActor, writePatreonArchive } from '../../src/importers/patreon-apify.mjs';
 
 const now = new Date('2027-01-15T12:00:00Z');
 const cycle = { startAt: '2027-01-02T00:00:00Z', endAt: '2027-02-01T23:59:59Z' };
@@ -193,6 +193,40 @@ test('Patreon-Apify: Postdaten bleiben erhalten und vertrauliche Links werden en
   assert.ok(!JSON.stringify(post).includes('private'));
 });
 
+test('Patreon-Apify: HTML-Kapitel entsprechen dem RSS-Format', () => {
+  const content = `
+    <p><strong>00:01:33</strong> Einstieg &amp; <em>Begrüßung</em></p>
+    <ul><li>00:05:00 - Gespräch</li><li>24:00:00 Abschluss</li></ul>
+    <p>00:01:33 Einstieg &amp; Begrüßung</p>
+    <p>Die Sendung beginnt um 07:30:00 Uhr.</p>
+    <script>00:06:00 Versteckt</script>`;
+  assert.deepEqual(extractPatreonChapters(content), [
+    { startSeconds: 93, title: 'Einstieg & Begrüßung' },
+    { startSeconds: 300, title: 'Gespräch' },
+    { startSeconds: 86400, title: 'Abschluss' },
+  ]);
+  assert.deepEqual(extractPatreonChapters('<p>Beginn um 07:30:00 Uhr.</p>'), []);
+  assert.deepEqual(extractPatreonChapters(null), []);
+});
+
+test('Patreon-Apify: vorhandene Posts erhalten Kapitel beim Lesen und Schreiben', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'patreon-chapters-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const path = join(directory, 'posts.json');
+  const original = JSON.stringify({ version: 1, posts: [{
+    recordType: 'post', id: 'legacy', content: '<p>00:01:33 Einführung</p><p>00:05:00 Thema</p>',
+  }] });
+  await writeFile(path, original);
+  const posts = await readPatreonArchive(path);
+  assert.deepEqual(posts[0].chapters, [
+    { startSeconds: 93, title: 'Einführung' },
+    { startSeconds: 300, title: 'Thema' },
+  ]);
+  assert.equal(await readFile(path, 'utf8'), original);
+  await writePatreonArchive(posts, { path });
+  assert.deepEqual(JSON.parse(await readFile(path, 'utf8')).posts[0].chapters, posts[0].chapters);
+});
+
 test('Patreon-Apify: Bestand wird validiert und atomar ersetzt', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'patreon-test-'));
   const path = join(directory, 'posts.json');
@@ -239,6 +273,24 @@ function importApi({ datasets, afterUsage = 1.5, accounted = { post: 1 }, failSe
   };
   return { fetchImpl, starts };
 }
+
+test('Patreon-Apify: aktualisierte Inhalte ersetzen veraltete HTML-Kapitel', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'patreon-update-chapters-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const path = join(directory, 'posts.json');
+  await writePatreonArchive([{
+    recordType: 'post', id: '1', content: '<p>00:01:00 Alt</p>',
+  }], { path });
+  let api = importApi({ datasets: [[{
+    recordType: 'post', id: '1', content: '<p>00:02:00 Neu</p>',
+  }]] });
+  const options = { path, token: 'fixture-secret', monthlyLimit: '5', now: () => now, sleep: async () => {}, log: () => {} };
+  await importPatreon({ ...options, fetchImpl: api.fetchImpl });
+  assert.deepEqual((await readPatreonArchive(path))[0].chapters, [{ startSeconds: 120, title: 'Neu' }]);
+  api = importApi({ datasets: [[{ recordType: 'post', id: '1', content: '<p>Ohne Kapitel</p>' }]] });
+  await importPatreon({ ...options, fetchImpl: api.fetchImpl });
+  assert.equal((await readPatreonArchive(path))[0].chapters, undefined);
+});
 
 test('Patreon-Apify: Erst-, Folge- und expliziter Vollimport mit ID-Upsert', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'patreon-import-'));

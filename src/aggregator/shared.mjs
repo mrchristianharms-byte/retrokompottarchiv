@@ -3,18 +3,18 @@ import { categorize } from './categories.mjs';
 import { classifyChapters } from './chapters.mjs';
 
 export const FILES = {
-  rss: 'retrokompott-rss-feed.json',
-  patreon: 'retrokompott-patreon-posts.json',
-  videos: 'youtube-videos.json',
-  playlists: 'youtube-playlists.json',
-  catalog: 'retrokompott-kategorien.json',
-  rubricCatalog: 'retrokompott-rubriken.json',
-  themen: 'retrokompott-patreon-themen.json',
-  decisions: 'retrokompott-merge-decisions.json',
-  baseline: 'retrokompott-baseline.json',
-  aggregated: 'retrokompott-aggregated.json',
-  unassigned: 'retrokompott-unassigned.json',
-  chaptersReview: 'retrokompott-chapters-review.json',
+  rss: 'fetch/retrokompott-rss-feed.json',
+  patreon: 'fetch/retrokompott-patreon-posts.json',
+  videos: 'fetch/youtube-videos.json',
+  playlists: 'fetch/youtube-playlists.json',
+  catalog: 'merge/retrokompott-kategorien.json',
+  rubricCatalog: 'merge/retrokompott-rubriken.json',
+  themen: 'merge/retrokompott-patreon-themen.json',
+  decisions: 'merge/retrokompott-merge-decisions.json',
+  baseline: 'merge/retrokompott-baseline.json',
+  aggregated: 'merge/retrokompott-aggregated.json',
+  unassigned: 'merge/retrokompott-unassigned.json',
+  chaptersReview: 'merge/retrokompott-chapters-review.json',
 };
 
 export function buildItems(groups, catalog, rubricCatalog) {

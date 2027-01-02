@@ -8,8 +8,8 @@ test('Kategorien: reales Suchmuster findet Podcast-Folge 149', async t => {
   let catalog;
   try {
     [aggregate, catalog] = await Promise.all([
-      readFile(new URL('../../src/data/retrokompott-aggregated.json', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/data/retrokompott-kategorien.json', import.meta.url), 'utf8'),
+      readFile(new URL('../../src/data/merge/retrokompott-aggregated.json', import.meta.url), 'utf8'),
+      readFile(new URL('../../src/data/merge/retrokompott-kategorien.json', import.meta.url), 'utf8'),
     ]);
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;

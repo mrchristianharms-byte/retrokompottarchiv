@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict';
-import { copyFile, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { FILES, aggregate } from '../../src/aggregator/aggregate.mjs';
 import { groupVersions } from '../../src/aggregator/merge.mjs';
+import { readPatreonArchive } from '../../src/importers/patreon-apify.mjs';
 
 const dataDir = fileURLToPath(new URL('../../src/data/', import.meta.url));
 
 async function copyInputs(t) {
   const directory = await mkdtemp(join(tmpdir(), 'aggregate-real-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
+  await Promise.all(['fetch', 'merge'].map(folder => mkdir(join(directory, folder))));
   for (const name of ['rss', 'patreon', 'videos', 'playlists', 'catalog', 'rubricCatalog']) {
     try {
       await copyFile(join(dataDir, FILES[name]), join(directory, FILES[name]));
@@ -72,10 +74,10 @@ test('Aggregation: reale Quelldaten werden offline und reproduzierbar ausgewerte
   });
 
   await t.test('Patreon: reale Posts und ihr versionsbezogener Zugang bleiben erhalten', async t => {
-    const archive = JSON.parse(await readFile(join(directory, FILES.patreon), 'utf8'));
+    const posts = await readPatreonArchive(join(directory, FILES.patreon));
     const versions = first.items.flatMap(item => item.versions).filter(version => version.source === 'retrokompott-patreon');
-    assert.equal(versions.length, archive.posts.length);
-    for (const post of archive.posts) {
+    assert.equal(versions.length, posts.length);
+    for (const post of posts) {
       const version = versions.find(entry => entry.key === `patreon-apify:${post.id}`);
       assert.ok(version);
       assert.equal(version.isPublic, post.isPublic ?? null);
@@ -96,8 +98,26 @@ test('Aggregation: reale Quelldaten werden offline und reproduzierbar ausgewerte
       ['Posts mit fehlendem Titel oder Datum', post => !post.title || !post.publishedAt],
     ]) {
       await t.test(label, t => {
-        if (!archive.posts.some(predicate)) t.skip(`Keine passenden lokalen ${label} vorhanden.`);
+        if (!posts.some(predicate)) t.skip(`Keine passenden lokalen ${label} vorhanden.`);
       });
+    }
+  });
+
+  await t.test('Patreon: reale HTML-Kapitel werden versionsbezogen ausgewertet', t => {
+    const item = first.items.find(entry => entry.versions.some(version =>
+      version.source === 'retrokompott-patreon' && version.title?.includes('Retrokompott - 289 - Happy Computer Part 2')));
+    if (!item) {
+      t.skip('Patreon-Folge 289 ist in den lokalen Daten nicht vorhanden.');
+      return;
+    }
+    const post = item.versions.find(version =>
+      version.source === 'retrokompott-patreon' && version.title?.includes('Retrokompott - 289 - Happy Computer Part 2'));
+    assert.equal(post.chapters.length, 23);
+    assert.equal(post.chapters[1].startSeconds, 93);
+    assert.ok(post.chapters.some(chapter => chapter.rubrics.length > 0));
+    if (!item.versions.some(version => version.source === 'retrokompott-rss' && version.chapters?.length)) {
+      assert.equal(item.chapterSource, post.key);
+      assert.ok(first.rubrics.some(rubric => rubric.chapters.some(chapter => chapter.versionKey === post.key)));
     }
   });
 
@@ -193,5 +213,5 @@ test('Aggregation: reale Quelldaten werden offline und reproduzierbar ausgewerte
     assert.deepEqual(preserved.separate, originalDecisions?.separate ?? []);
   });
 
-  assert.ok(!(await readdir(directory)).some(file => file.endsWith('.tmp')));
+  assert.ok(!(await readdir(join(directory, 'merge'))).some(file => file.endsWith('.tmp')));
 });

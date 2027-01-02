@@ -154,8 +154,23 @@ Der Import SHALL alle öffentlich gelisteten Post-Typen einschließlich sichtbar
 - **WHEN** der Actor nur einen Teaser eines eingeschränkten Posts sieht
 - **THEN** werden keine geschützten Inhalte abgerufen oder Zugangsbeschränkungen umgangen
 
+### Requirement: Kapitelmarken aus HTML übernehmen
+Der Import SHALL Kapitelmarken aus dem HTML-Inhalt eines Posts im RSS-kompatiblen Format mit `title` und `startSeconds` auswerten. Vorhandene Bestände SHALL ohne erneuten Apify-Abruf beim Lesen ergänzt und beim nächsten Speichern dauerhaft übernommen werden.
+
+#### Scenario: HTML mit Kapitelmarken
+- **WHEN** ein Post gültige Kapitelmarken im HTML-Inhalt enthält
+- **THEN** werden ihre Titel und Startsekunden dedupliziert und nach Startzeit sortiert als `chapters` bereitgestellt
+
+#### Scenario: Inhalt wird aktualisiert
+- **WHEN** sich der HTML-Inhalt eines Posts ändert und keine separaten Kapitel geliefert werden
+- **THEN** werden frühere abgeleitete Kapitel durch die aktuell erkennbaren Kapitel ersetzt
+
+#### Scenario: Kein Kapitel im HTML
+- **WHEN** der Post weder Kapitel noch erkennbare Kapitelmarken enthält
+- **THEN** werden keine Kapitel erfunden
+
 ### Requirement: Apify-Bestand und Zugangsdaten schützen
-Der Apify-Bestand SHALL versionierbar, aber vom Website-Build ausgeschlossen sein. Tokens, Zugangsdaten und authentifizierte Links MUST NOT in gespeicherte Posts, Aggregationsausgaben, Logs oder Fehlermeldungen gelangen.
+Der Apify-Bestand SHALL versionierbar sein und MAY beim Website-Build für die separate Postzahl gelesen werden; die Bestandsdatei MUST NOT veröffentlicht werden. Tokens, Zugangsdaten und authentifizierte Links MUST NOT in gespeicherte Posts, Aggregationsausgaben, Logs oder Fehlermeldungen gelangen.
 
 #### Scenario: Versionierter Bestand
 - **WHEN** der Apify-Bestand versioniert wird

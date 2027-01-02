@@ -33,7 +33,7 @@ Der Import SHALL mit `GOOGLE_YT_DATA_API_KEY` die YouTube Data API und ohne dies
 - **THEN** meldet der Import den Fehler ohne Schlüssel und wechselt nicht stillschweigend zum anonymen Abruf
 
 ### Requirement: Öffentliche Videometadaten speichern
-Der Import SHALL öffentlich verfügbare Kanalvideos in `src/data/youtube-videos.json` als versionierbare Metadaten speichern. Neu gespeicherte Videos SHALL eine gültige Laufzeit in Sekunden besitzen.
+Der Import SHALL öffentlich verfügbare Kanalvideos in `src/data/fetch/youtube-videos.json` als versionierbare Metadaten speichern. Neu gespeicherte Videos SHALL eine gültige Laufzeit in Sekunden besitzen.
 
 #### Scenario: Erster Videoimport
 - **WHEN** für den konfigurierten Kanal noch kein vollständiger Datensatz vorhanden ist
@@ -60,7 +60,7 @@ Der Import SHALL öffentlich verfügbare Kanalvideos in `src/data/youtube-videos
 - **THEN** wird das Video gespeichert, aus den ausstehenden IDs entfernt und wie ein neues Video bei der Playlist-Zuordnung berücksichtigt
 
 ### Requirement: Öffentliche Playlists und Zugehörigkeiten speichern
-Der Import SHALL öffentliche Playlists des Kanals mit ihren öffentlich sichtbaren Einträgen in `src/data/youtube-playlists.json` als versionierbare Metadaten speichern.
+Der Import SHALL öffentliche Playlists des Kanals mit ihren öffentlich sichtbaren Einträgen in `src/data/fetch/youtube-playlists.json` als versionierbare Metadaten speichern.
 
 #### Scenario: Erster Playlistimport
 - **WHEN** für den Kanal noch kein vollständiger Playlist-Datensatz vorhanden ist

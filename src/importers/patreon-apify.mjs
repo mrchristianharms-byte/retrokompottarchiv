@@ -2,11 +2,13 @@ import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promise
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeHTML } from 'entities';
+import { ELEMENT_NODE, TEXT_NODE, parse } from 'ultrahtml';
+import { extractChapters, normalizeChapters } from './chapters.mjs';
 
 const API_URL = 'https://api.apify.com/v2';
 const ACTOR_PATH = '/acts/solidcode~patreon-scraper/runs';
 const CREATOR_URL = 'https://www.patreon.com/retrokompott';
-export const archivePath = fileURLToPath(new URL('../data/retrokompott-patreon-posts.json', import.meta.url));
+export const archivePath = fileURLToPath(new URL('../data/fetch/retrokompott-patreon-posts.json', import.meta.url));
 const sleepDefault = ms => new Promise(resolve => setTimeout(resolve, ms));
 class PaginationError extends Error {}
 
@@ -251,6 +253,20 @@ const SECRET_KEY = /auth|token|secret|password|credential|signature|cookie|api.?
 const SECRET_PARAMETER = /auth|token|secret|password|credential|signature|(?:^|[-_])sig(?:$|[-_])|(?:^|[-_])key(?:$|[-_])|policy|expires|x-amz-|x-goog-|hmac/i;
 const POST_ID = /^[A-Za-z0-9_-]+$/;
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const HTML_BLOCKS = new Set(['article', 'blockquote', 'br', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'ol', 'p', 'section', 'tr', 'ul']);
+
+function htmlText(node) {
+  if (node.type === TEXT_NODE) return decodeHTML(node.value).replaceAll('\u00a0', ' ');
+  const name = node.type === ELEMENT_NODE ? node.name.toLowerCase() : '';
+  if (['script', 'style', 'template'].includes(name)) return '';
+  const content = (node.children ?? []).map(htmlText).join('');
+  return HTML_BLOCKS.has(name) ? `\n${content}\n` : content;
+}
+
+export function extractPatreonChapters(content) {
+  if (content == null || content === '') return [];
+  return normalizeChapters(extractChapters({ descriptionSnippet: htmlText(parse(content)) }));
+}
 
 function isSafeLink(link) {
   const parsed = URL.parse(decodeHTML(link));
@@ -306,6 +322,15 @@ export function normalizePatreonPost(post, { token } = {}) {
   return sanitizeValue(post, token);
 }
 
+function withPatreonChapters(post, token) {
+  if (post.chapters?.length || !post.content) return post;
+  const chapters = normalizeChapters(extractPatreonChapters(post.content).map(chapter => ({
+    ...chapter,
+    title: sanitizeValue(chapter.title, token).trim() || '[Privater Link entfernt]',
+  })));
+  return chapters.length ? { ...post, chapters } : post;
+}
+
 export async function readPatreonArchive(path = archivePath) {
   let text;
   try {
@@ -327,12 +352,12 @@ export async function readPatreonArchive(path = archivePath) {
   if (new Set(posts.map(post => post.id)).size !== posts.length || JSON.stringify(posts) !== JSON.stringify(archive.posts)) {
     throw new Error('Apify-Bestand enthält doppelte IDs oder unsichere Daten.');
   }
-  return posts;
+  return posts.map(post => withPatreonChapters(post));
 }
 
 export async function writePatreonArchive(posts, { path = archivePath, token } = {}) {
   if (!Array.isArray(posts)) throw new Error('Apify-Bestand erwartet eine Liste von Posts.');
-  const normalized = posts.map(post => normalizePatreonPost(post, { token }));
+  const normalized = posts.map(post => withPatreonChapters(normalizePatreonPost(post, { token }), token));
   if (new Set(normalized.map(post => post.id)).size !== normalized.length) {
     throw new Error('Apify-Bestand enthält doppelte Post-IDs.');
   }
@@ -424,7 +449,14 @@ export async function importPatreon({
     }
   }
   const byId = new Map((existing ?? []).map(post => [post.id, post]));
-  for (const post of fetched) byId.set(post.id, { ...byId.get(post.id), ...post });
+  for (const post of fetched) {
+    const previous = byId.get(post.id);
+    const merged = { ...previous, ...post };
+    if (previous && post.content !== undefined && post.content !== previous.content && post.chapters === undefined) {
+      delete merged.chapters;
+    }
+    byId.set(post.id, merged);
+  }
   await writePatreonArchive([...byId.values()], { path, token: cleanToken });
   log(`${normalized.length} Posts im ersten Dataset, ${byId.size} Posts im lokalen Bestand.`);
   if (fullCount !== undefined) {

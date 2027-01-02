@@ -12,17 +12,17 @@
 
 - Seite: <http://localhost:4321/retrokompottarchiv/statistiken/>.
 - Statisch, ohne clientseitiges JavaScript; CSS-Budget: 10.000 Bytes gzip.
-- Daten: ausschließlich öffentlicher RSS, YouTube sowie Kategorien- und Rubrikkataloge; keine Patreon-Daten oder privaten Entscheidungen.
-- Kennzahlen: eindeutige Beiträge, YouTube-Videos und Beiträge mit öffentlicher Podcast-Version.
+- Daten: öffentlicher RSS und YouTube für Beiträge und Ranglisten; Patreon für die separate Postzahl; keine privaten Entscheidungen.
+- Kennzahlen: eindeutige Beiträge, YouTube-Videos, Beiträge mit öffentlicher Podcast-Version und alle Patreon-Posts, einschließlich Posts für Mitglieder.
 - Jeweils die zehn häufigsten Kategorien und Kapitelrubriken; Mehrfachzuordnungen sind möglich.
 - Videos bis einschließlich fünf Minuten ausgeschlossen, Videos ohne bekannte Laufzeit enthalten.
-- Build benötigt gültige öffentliche RSS-, YouTube-, Kategorien- und Rubrikdateien in `src/data/`; YouTube-Dateien müssen `complete: true` enthalten.
+- Build benötigt gültige RSS-, Patreon- und YouTube-Dateien in `src/data/fetch/` sowie Kategorien- und Rubrikdateien in `src/data/merge/`; YouTube-Dateien müssen `complete: true` enthalten.
 - Kein Netzwerkzugriff beim Build; Berechnungsstand entspricht dem Buildzeitpunkt.
 
 ## Öffentlichen Podcast importieren
 
 - Import: `npm run import:retrokompott`.
-- Speicherung: `src/data/retrokompott-rss-feed.json` mit Folgen, verfügbaren Laufzeiten und Kapiteln.
+- Speicherung: `src/data/fetch/retrokompott-rss-feed.json` mit Folgen, verfügbaren Laufzeiten und Kapiteln.
 - Folgeimporte verwenden `If-Modified-Since` und ergänzen unbekannte GUIDs ab dem jüngsten gespeicherten Datum.
 - Fehlende Laufzeiten nachtragen: `npm run import:retrokompott -- --backfill-durations`; fügt keine neuen Folgen hinzu.
 
@@ -33,6 +33,7 @@
 - Import: `npm run import:patreon`; ausdrücklicher Vollabruf: `npm run import:patreon -- --full`.
 - Nach einem fehlgeschlagenen Erstimport vorhandenen Vollabruf ohne neuen Actor-Start übernehmen: `npm run import:patreon -- --resume-dataset DATASET_ID`. Dataset-ID lokal aus der Apify Console einsetzen; Dataset-Zugriffe können Kosten verursachen.
 - Erstimport fordert alle verfügbaren Posts an; Folgeimporte aktualisieren die neuesten 20 anhand ihrer IDs, ohne ältere Posts zu löschen.
+- Kapitelmarken im HTML-Inhalt werden im RSS-Format als `chapters` mit Titel und Startsekunden übernommen; vorhandene Posts werden beim Lesen ohne Apify-Abruf ergänzt und beim nächsten Speichern übernommen.
 - Ohne Überschneidung: automatischer Vollabruf erst nach erneuter Budget- und Verbuchungsprüfung; bei Fehlern bleibt der Bestand unverändert.
 - Der gesamte Accountverbrauch zählt; parallele Nutzung und verzögerte Verbuchung lassen sich nicht punktgenau kontrollieren. Auch Dataset-Zugriffe und Speicherung können Kosten verursachen.
 - Der [Actor](https://apify.com/solidcode/patreon-scraper) liefert Posts laut Dokumentation absteigend; ein Vollabruf unterliegt einer unbekannten Actor-Sicherheitsgrenze.
@@ -40,18 +41,18 @@
 - Die bereitgestellte Stichprobe umfasste zehn Posts und belegt weder Quellvollständigkeit noch das Verhalten der Ansicht.
 - Neubeginn ohne RSS-Datenmigration: alte Kapitel und Entscheidungen werden nicht übernommen; alte RSS-Datenstände und Entscheidungen erfordern eine Neubestätigung.
 - Der frühere lokale RSS-Bestand wurde bei diesem Umstieg verworfen; auf anderen Installationen wird er nicht automatisch gelöscht.
-- `src/data/retrokompott-patreon-posts.json` wird versioniert, aber nicht im Website-Build veröffentlicht; `.env` und aggregierte Ergebnisse bleiben lokal und von Git ausgeschlossen.
+- `src/data/fetch/retrokompott-patreon-posts.json` wird versioniert, aber nicht im Website-Build veröffentlicht; `.env` und aggregierte Ergebnisse bleiben lokal und von Git ausgeschlossen.
 - Der Bestand enthält auch Texte und Teaser von Posts mit `isPublic: false`; vor einer Veröffentlichung des Git-Repositorys Inhalte und Berechtigungen prüfen.
 - Öffentliche Post-URLs bleiben erhalten; authentifizierte oder signierte Links werden entfernt.
 - `isPublic: false`: Inhalt auf Patreon nur für berechtigte Mitglieder zugänglich; `isPaid` ist unabhängig davon.
-- Manuelle Themensummen in `src/data/retrokompott-patreon-themen.json` werden nicht automatisch aktualisiert.
+- Manuelle Themensummen in `src/data/merge/retrokompott-patreon-themen.json` werden nicht automatisch aktualisiert.
 
 ## YouTube importieren
 
 - Lokal in `.env` setzen: `YOUTUBE_KANAL` und optional `GOOGLE_YT_DATA_API_KEY`.
 - Import: `npm run import:youtube`; ohne Schlüssel werden öffentliche Seiten verwendet.
 - Anonymer Abruf ausdrücklich: `GOOGLE_YT_DATA_API_KEY='' npm run import:youtube`; nach API-Fehlern kein automatischer Wechsel.
-- Speicherung: `src/data/youtube-videos.json` und `src/data/youtube-playlists.json`.
+- Speicherung: `src/data/fetch/youtube-videos.json` und `src/data/fetch/youtube-playlists.json`.
 - Folgeimporte laden Details nur für neue Video-IDs; ältere Änderungen und unabhängige Playlist-Änderungen können fehlen.
 - Öffentliche Videos ohne gültige Laufzeit bleiben in `pendingDurationVideoIds` vorgemerkt und werden erneut geprüft; bis dahin gilt `complete: false`.
 - Nicht öffentliche Videos werden verworfen; der anonyme Abruf verwendet inoffizielle Schnittstellen.
@@ -59,7 +60,8 @@
 ## Aggregation und Pflege
 
 - Aggregieren: `npm run aggregate`; Datenstand bestätigen: `npm run aggregate -- --confirm-baseline`.
-- Offline-Eingänge: öffentlicher RSS, Patreon-Posts, YouTube-Videos und -Playlists sowie Kategorien- und Rubrikkataloge in `src/data/`.
+- Offline-Eingänge: RSS, Patreon und YouTube in `src/data/fetch/`; Kategorien- und Rubrikkataloge in `src/data/merge/`.
+- Aggregationsergebnisse, lokale Entscheidungen und Baselines liegen in `src/data/merge/`.
 - Fehlende, ungültige oder unvollständige Eingänge brechen den Lauf ab; Ausgaben bleiben lokal.
 - Versionsschlüssel: `rss:<guid>`, `patreon-apify:<id>` und `youtube:<id>`; alte `patreon:<guid>`-Entscheidungen werden als veraltet gemeldet.
 - Zusammenführung anhand von Folgennummern oder konservativem Titel- und Datumsabgleich; ungeklärte Fälle bleiben `candidates`.

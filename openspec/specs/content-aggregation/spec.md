@@ -6,6 +6,13 @@ Führt lokale Podcast- und YouTube-Metadaten zu einem durchsuchbaren, kategorisi
 
 ## Requirements
 
+### Requirement: Daten nach Herkunft trennen
+Importierte und konvertierte Quelldaten SHALL unter `src/data/fetch/` liegen. Kategorien- und Rubrikkataloge sowie aggregierte Ergebnisse, lokale Entscheidungen und Baselines SHALL unter `src/data/merge/` liegen.
+
+#### Scenario: Lokale Aggregation
+- **WHEN** der Aggregator mit den lokalen Daten ausgeführt wird
+- **THEN** liest er die Quelldaten aus `fetch`, verwendet die Kataloge aus `merge` und schreibt seine Ergebnisse nach `merge`
+
 ### Requirement: Lokale Quellen gemeinsam aggregieren
 Der Aggregator SHALL die lokalen Retrokompott-RSS-, Patreon-Apify-Post-, YouTube-Video- und YouTube-Playlist-Daten zu einer gemeinsamen Beitragsliste zusammenführen und zu jedem Beitrag seine verfügbaren Quellen und Versionen erhalten.
 
@@ -182,7 +189,7 @@ Der Aggregator SHALL die Anzahl eindeutiger Beiträge mit mindestens einer inhal
 - **THEN** wird die Abweichung ausdrücklich gemeldet und das Ziel nicht als erreicht ausgegeben
 
 ### Requirement: Nicht zugeordnete Beiträge separat zur Überarbeitung bereitstellen
-Der Aggregator SHALL zusätzlich zum Hauptergebnis eine lokale, von Git ausgeschlossene Überarbeitungsdatei `src/data/retrokompott-unassigned.json` schreiben. Sie SHALL alle Beiträge ohne Kategorie und alle Beiträge mit mindestens einer noch nicht etablierten Kategorie enthalten.
+Der Aggregator SHALL zusätzlich zum Hauptergebnis eine lokale, von Git ausgeschlossene Überarbeitungsdatei `src/data/merge/retrokompott-unassigned.json` schreiben. Sie SHALL alle Beiträge ohne Kategorie und alle Beiträge mit mindestens einer noch nicht etablierten Kategorie enthalten.
 
 #### Scenario: Beitrag ohne Kategorie
 - **WHEN** ein eindeutiger Beitrag keiner Kategorie zugeordnet wird

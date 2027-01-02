@@ -37,13 +37,18 @@ const date = new Intl.DateTimeFormat('de-DE', {
           </div>
           <div class="card">
             <p class="value">{number.format(statistics.videoCount)}</p>
-            <p class="label">YouTube-Versionen</p>
+            <p class="label">YouTube-Videos</p>
             <p class="detail">Ohne Videos bis fünf Minuten; unbekannte Laufzeiten bleiben enthalten</p>
           </div>
           <div class="card">
             <p class="value">{number.format(statistics.podcastCount)}</p>
             <p class="label">Podcast-Beiträge</p>
             <p class="detail">Eindeutige Beiträge mit öffentlicher RSS-Version</p>
+          </div>
+          <div class="card">
+            <p class="value">{number.format(statistics.patreonPostCount)}</p>
+            <p class="label">Patreon-Posts</p>
+            <p class="detail">Alle Posts, teils nur für Mitglieder lesbar; getrennt von der Beitragszahl</p>
           </div>
         </div>
       </section>
@@ -75,7 +80,7 @@ const date = new Intl.DateTimeFormat('de-DE', {
 
       <footer>
         <p>Ein Beitrag kann mehreren Kategorien und ein Kapitel mehreren Rubriken zugeordnet sein.</p>
-        <p>Quellen: öffentliches Retrokompott-RSS und YouTube. Berechnungsstand: <time datetime={statistics.generatedAt}>{date} UTC</time>.</p>
+        <p>Quellen: Retrokompott-RSS und YouTube für Beiträge und Ranglisten; Patreon für die Postzahl. Berechnungsstand: <time datetime={statistics.generatedAt}>{date} UTC</time>.</p>
       </footer>
     </main>
   </body>

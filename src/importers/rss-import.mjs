@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, open, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import Parser from 'rss-parser';
+import { normalizeChapters } from './chapters.mjs';
 
 const parser = new Parser({
   customFields: {
@@ -60,8 +61,7 @@ export function normalizeRssEpisode(item, chapters, { allowMissingAudio = false 
     description: item.descriptionSnippet ?? '',
     ...(item.enclosure?.url === undefined ? {} : { audioUrl: item.enclosure.url }),
     ...(durationSeconds === undefined ? {} : { durationSeconds }),
-    chapters: [...new Map(chapters.map(chapter => [JSON.stringify(chapter), chapter])).values()]
-      .sort((a, b) => a.startSeconds - b.startSeconds),
+    chapters: normalizeChapters(chapters),
   };
   if (!validEpisode(episode, allowMissingAudio)) {
     throw new Error(`Ungueltige RSS-Episode: ${item.guid ?? item.title ?? '(ohne Kennung)'}`);

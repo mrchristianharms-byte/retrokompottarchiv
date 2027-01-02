@@ -17,12 +17,16 @@ Das Archiv SHALL unter `/statistiken` eine deutschsprachige, statisch erzeugte S
 - **WHEN** ein Besucher die Statistikseite ohne JavaScript öffnet
 - **THEN** sind alle Kennzahlen und Ranglisten lesbar und die Seite benötigt kein clientseitiges JavaScript
 
-### Requirement: Nur öffentliche Daten auswerten
-Die Statistik SHALL ausschließlich öffentliche Retrokompott-RSS- und YouTube-Daten sowie öffentliche Kataloge verwenden. Patreon-Daten, das private Gesamtaggregat und private lokale Entscheidungen MUST NOT in ihre Berechnung oder Veröffentlichung einfließen.
+### Requirement: Datenquellen abgrenzen
+Die Statistik SHALL öffentliche Retrokompott-RSS- und YouTube-Daten sowie öffentliche Kataloge für Beiträge und Ranglisten verwenden. Sie SHALL den Patreon-Bestand ausschließlich für die separate Anzahl der Posts verwenden. Das private Gesamtaggregat und private lokale Entscheidungen MUST NOT in ihre Berechnung oder Veröffentlichung einfließen.
 
 #### Scenario: Private Daten vorhanden
-- **WHEN** lokale Patreon-Daten und das private Gesamtaggregat vorhanden sind
+- **WHEN** das private Gesamtaggregat oder private lokale Entscheidungen vorhanden sind
 - **THEN** bleiben sie für Berechnung und Ausgabe der Statistik unberücksichtigt
+
+#### Scenario: Patreon-Bestand vorhanden
+- **WHEN** der Patreon-Bestand öffentliche und nur für Mitglieder lesbare Posts enthält
+- **THEN** zählt die separate Patreon-Postzahl alle Posts unabhängig von ihrem Zugangsstatus, ohne Postinhalte auszugeben oder die übrigen Kennzahlen und Ranglisten zu verändern
 
 #### Scenario: Keine öffentliche Kapitelquelle
 - **WHEN** ein öffentlicher Beitrag keine RSS-Version mit Kapiteln hat
@@ -33,7 +37,11 @@ Die Statistik SHALL ausschließlich öffentliche Retrokompott-RSS- und YouTube-D
 - **THEN** enthält sie ausschließlich benötigte Kennzahlen, öffentliche Kategorie- und Rubriknamen sowie den Datenstand, aber keine Beitrags- oder Kapitellisten
 
 ### Requirement: Archivumfang anzeigen
-Die Statistik SHALL die Anzahl eindeutiger öffentlicher Beiträge, berücksichtigter öffentlicher YouTube-Versionen und eindeutiger Podcast-Beiträge mit öffentlicher RSS-Version getrennt und eindeutig beschriftet anzeigen.
+Die Statistik SHALL die Anzahl eindeutiger öffentlicher Beiträge, berücksichtigter öffentlicher YouTube-Videos (Versionen), eindeutiger Podcast-Beiträge mit öffentlicher RSS-Version und Patreon-Posts getrennt und eindeutig beschriftet anzeigen.
+
+#### Scenario: Patreon-Posts und andere Versionen
+- **WHEN** ein Patreon-Post denselben Inhalt wie eine RSS- oder YouTube-Version betrifft
+- **THEN** zählt er einmal in der separaten Patreon-Postzahl und wird nicht zu den übrigen Kennzahlen addiert
 
 #### Scenario: Mehrere Versionen eines Beitrags
 - **WHEN** öffentliche Veröffentlichungen anhand der bestehenden Aggregationsregeln demselben Beitrag zugeordnet werden
@@ -81,7 +89,7 @@ Die Ranglisten SHALL nur vorhandene Kategorien beziehungsweise Rubriken mit mind
 - **THEN** weist die entsprechende Liste ausdrücklich auf fehlende Zuordnungen hin
 
 ### Requirement: Datenstand und Fehler kenntlich machen
-Die Übersicht SHALL ihren Erstellungszeitpunkt als Datenstand ausweisen. Fehlende, ungültige oder unvollständige erforderliche öffentliche Eingaben MUST den Build mit einer aussagekräftigen Fehlermeldung abbrechen, statt Zahlen zu erfinden.
+Die Übersicht SHALL ihren Erstellungszeitpunkt als Datenstand ausweisen. Fehlende, ungültige oder unvollständige erforderliche Eingaben einschließlich des Patreon-Bestands MUST den Build mit einer aussagekräftigen Fehlermeldung abbrechen, statt Zahlen zu erfinden.
 
 #### Scenario: Unvollständige YouTube-Daten
 - **WHEN** die erforderlichen YouTube-Daten als unvollständig markiert sind

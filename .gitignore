@@ -12,3 +12,14 @@ node_modules/
 /src/data/retrokompott-baseline.json
 /src/data/retrokompott-merge-decisions.json
 /src/data/*.json.tmp
+/src/data/fetch/retrokompott-patreon-public.json
+/src/data/fetch/.patreon-apify-*/
+/src/data/fetch/.rss-import-*/
+/src/data/fetch/*.json.tmp
+/src/data/merge/retrokompott-patreon-themen.json
+/src/data/merge/retrokompott-aggregated.json
+/src/data/merge/retrokompott-unassigned.json
+/src/data/merge/retrokompott-chapters-review.json
+/src/data/merge/retrokompott-baseline.json
+/src/data/merge/retrokompott-merge-decisions.json
+/src/data/merge/*.json.tmp

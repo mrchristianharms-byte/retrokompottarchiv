@@ -16,7 +16,7 @@ Die Namen von Spielsystemen, Medien und Kanälen lehnt der Aggregator ab.
 
 ## Beteiligte Dateien
 
-Alle Dateien liegen in [src/data](src/data).
+Kataloge und Aggregationsergebnisse liegen in [src/data/merge](src/data/merge); importierte Quellen liegen in [src/data/fetch](src/data/fetch).
 
 | Datei | Zweck | Bearbeiten? |
 |---|---|---|
@@ -38,13 +38,13 @@ Alle Dateien liegen in [src/data](src/data).
 2. Nicht zugeordnete Beiträge ansehen:
 
    ```bash
-   jq -r '.items[] | "\(.publishedAt[:10])  \(.reasons | join(","))  \(.title)"' src/data/retrokompott-unassigned.json
+   jq -r '.items[] | "\(.publishedAt[:10])  \(.reasons | join(","))  \(.title)"' src/data/merge/retrokompott-unassigned.json
    ```
 
    Jede Zeile zeigt Datum, Grund und Titel. Nur die Titel reichen meist schon:
 
    ```bash
-   jq -r '.items[].title' src/data/retrokompott-unassigned.json
+   jq -r '.items[].title' src/data/merge/retrokompott-unassigned.json
    ```
 
    - `uncategorized`: Der Beitrag passt zu keiner Regel.
@@ -62,7 +62,7 @@ Alle Dateien liegen in [src/data](src/data).
 
    Auf Fehltreffer achten: Trifft das Muster auch Beiträge, die nicht zur Reihe gehören, wird es enger gefasst.
 
-5. Regel in [retrokompott-kategorien.json](src/data/retrokompott-kategorien.json) eintragen (siehe nächster Abschnitt).
+5. Regel in [retrokompott-kategorien.json](src/data/merge/retrokompott-kategorien.json) eintragen (siehe nächster Abschnitt).
 
 6. Aggregation erneut ausführen und prüfen:
    - Sind die Beiträge aus `retrokompott-unassigned.json` verschwunden?
@@ -72,14 +72,14 @@ Alle Dateien liegen in [src/data](src/data).
    Kategorienübersicht ausgeben:
 
    ```bash
-   node -e 'const a=require("./src/data/retrokompott-aggregated.json");for(const c of a.categories)console.log(String(c.count).padStart(4),String(c.durationHoursKnown).padStart(7),"h",c.status.padEnd(11),c.firstPublishedAt?.slice(0,10),c.lastPublishedAt?.slice(0,10),c.name)'
+   node -e 'const a=require("./src/data/merge/retrokompott-aggregated.json");for(const c of a.categories)console.log(String(c.count).padStart(4),String(c.durationHoursKnown).padStart(7),"h",c.status.padEnd(11),c.firstPublishedAt?.slice(0,10),c.lastPublishedAt?.slice(0,10),c.name)'
    ```
 
 7. Tests ausführen und den Katalog committen:
 
    ```bash
    node --test
-   git add src/data/retrokompott-kategorien.json
+   git add src/data/merge/retrokompott-kategorien.json
    ```
 
 ## Aufbau des Katalogs
@@ -122,7 +122,7 @@ Jede Kategorie braucht mindestens ein Muster oder eine Playlist. Ein Beitrag kan
 
 ### Playlists nutzen
 
-Die Playlist-Titel stehen in `src/data/youtube-playlists.json`. Eine Playlist eignet sich als Regel, wenn sie genau eine Reihe abbildet. Sammel-Playlists (gemischte Inhalte) gehören nach `ignoredPlaylists`. Zusätzlich sollte immer ein Titelmuster existieren, damit auch Videos ohne Playlist und Podcast-Versionen zugeordnet werden.
+Die Playlist-Titel stehen in `src/data/fetch/youtube-playlists.json`. Eine Playlist eignet sich als Regel, wenn sie genau eine Reihe abbildet. Sammel-Playlists (gemischte Inhalte) gehören nach `ignoredPlaylists`. Zusätzlich sollte immer ein Titelmuster existieren, damit auch Videos ohne Playlist und Podcast-Versionen zugeordnet werden.
 
 ## Neue Kategorie einführen
 
@@ -163,7 +163,7 @@ Offene Kandidaten stehen unter `candidates` in `retrokompott-aggregated.json`.
 
 ## Kapitelrubriken pflegen
 
-Kapitel werden getrennt von Beitragskategorien behandelt. Der versionierte Katalog [retrokompott-rubriken.json](src/data/retrokompott-rubriken.json) enthält ausschließlich öffentliche Regeln; die erzeugten Dateien können private Patreon-Titel enthalten und bleiben lokal.
+Kapitel werden getrennt von Beitragskategorien behandelt. Der versionierte Katalog [retrokompott-rubriken.json](src/data/merge/retrokompott-rubriken.json) enthält ausschließlich öffentliche Regeln; die erzeugten Dateien können private Patreon-Titel enthalten und bleiben lokal.
 
 Retro-Talk-Interviews gehören direkt zur Rubrik `Interview`, nicht zur Rubrik `Retro Talk`. Bei Retro Facts sind mehrere Unterrubriken möglich, etwa `SNES` und `Geheimtipps`; Spielsysteme sind hier Themen von Kapiteln und keine Beitragskategorien. Auch das frühe Kapitel „Das Thema - Filmunsetzungen“ wird als Retro Facts / Filmumsetzungen erkannt.
 
@@ -175,7 +175,7 @@ Warm-up und Abspann sind keine Rubriken. Nicht zugeordnete Kapitel dieser Art er
 2. Ungeklärte Kapitel ansehen:
 
    ```bash
-   jq -r '.items[] | "\(.versionKey)  \(.startSeconds)s  \(.reasons | join(","))  \(.title)"' src/data/retrokompott-chapters-review.json
+   jq -r '.items[] | "\(.versionKey)  \(.startSeconds)s  \(.reasons | join(","))  \(.title)"' src/data/merge/retrokompott-chapters-review.json
    ```
 
    `uncategorized` bedeutet keine passende Rubrik, `missing-subrubric` ein Retro-Facts-Kapitel ohne bekanntes Thema und `unknown-duration` eine fehlende oder widersprüchliche Dauer. Die Datei wird bei jedem Lauf neu erzeugt und darf nicht veröffentlicht werden.
@@ -197,7 +197,7 @@ Warm-up und Abspann sind keine Rubriken. Nicht zugeordnete Kapitel dieser Art er
 5. Erneut `npm run aggregate` ausführen und die Rubrikenübersicht überprüfen:
 
    ```bash
-   jq -r '.rubrics[] | "\(.name): \(.count)"' src/data/retrokompott-aggregated.json
+   jq -r '.rubrics[] | "\(.name): \(.count)"' src/data/merge/retrokompott-aggregated.json
    ```
 
    Unter `subrubrics[].consecutiveRuns` zeigen `seriesKey`, `first`, `last` und `itemIds` aufeinanderfolgende Folgen derselben Beitragsreihe. Dies ist nur ein zusätzliches Indiz; weder ein fehlendes Kapitel noch seine Teilnummer wird daraus ergänzt. Die Zahlen in `count` zählen Kapitelvorkommen der gewählten Quelle, nicht unterschiedliche Beiträge.

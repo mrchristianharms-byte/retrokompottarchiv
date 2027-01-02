@@ -2,8 +2,8 @@ import { fileURLToPath } from 'node:url';
 import { syncYoutube } from './youtube/fetch-youtube.mjs';
 import { parseChannelHandle } from './youtube/fetch-youtube-videos.mjs';
 
-const videosCacheFile = fileURLToPath(new URL('../data/youtube-videos.json', import.meta.url));
-const playlistsCacheFile = fileURLToPath(new URL('../data/youtube-playlists.json', import.meta.url));
+const videosCacheFile = fileURLToPath(new URL('../data/fetch/youtube-videos.json', import.meta.url));
+const playlistsCacheFile = fileURLToPath(new URL('../data/fetch/youtube-playlists.json', import.meta.url));
 
 function redactKey(value, apiKey) {
   const text = String(value);

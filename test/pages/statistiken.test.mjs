@@ -49,13 +49,13 @@ async function cssBytes(html, directory) {
 test('Statistikseite: Produktionsbuild zeigt öffentliche Zahlen, Einstieg und CSS-Budget', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'statistics-site-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  await mkdir(join(directory, 'src/data'), { recursive: true });
-  for (const folder of ['aggregator', 'statistics', 'pages']) {
+  await Promise.all(['fetch', 'merge'].map(folder => mkdir(join(directory, 'src/data', folder), { recursive: true })));
+  for (const folder of ['aggregator', 'importers', 'statistics', 'pages']) {
     await cp(join(root, 'src', folder), join(directory, 'src', folder), { recursive: true });
   }
   await copyFile(join(root, 'astro.config.mjs'), join(directory, 'astro.config.mjs'));
   await mkdir(join(directory, 'node_modules'));
-  for (const name of ['astro', 'entities', 'purecss']) {
+  for (const name of ['astro', 'entities', 'purecss', 'ultrahtml']) {
     await symlink(join(root, 'node_modules', name), join(directory, 'node_modules', name), 'dir');
   }
   const dataDir = join(directory, 'src/data');
@@ -69,7 +69,13 @@ test('Statistikseite: Produktionsbuild zeigt öffentliche Zahlen, Einstieg und C
     }
   }
   const privateMarker = 'PRIVATE-STATISTIK-PRUEFUNG';
-  await writeFile(join(dataDir, FILES.patreon), JSON.stringify([{ title: privateMarker }]));
+  await writeFile(join(dataDir, FILES.patreon), JSON.stringify({
+    version: 1,
+    posts: [
+      { recordType: 'post', id: 'public', isPublic: true },
+      { recordType: 'post', id: 'members', isPublic: false, content: privateMarker },
+    ],
+  }));
   await writeFile(join(dataDir, FILES.aggregated), JSON.stringify({ title: privateMarker }));
   await build(directory);
 
@@ -86,8 +92,11 @@ test('Statistikseite: Produktionsbuild zeigt öffentliche Zahlen, Einstieg und C
   assert.match(html, /<html lang="de"/u);
   assert.doesNotMatch(html, /<script\b/iu);
   const values = [...html.matchAll(/class="value"[^>]*>([^<]+)<\/p>/gu)].map(match => match[1]);
-  assert.deepEqual(values, [statistics.itemCount, statistics.videoCount, statistics.podcastCount].map(value => format.format(value)));
+  assert.deepEqual(values, [statistics.itemCount, statistics.videoCount, statistics.podcastCount, 2].map(value => format.format(value)));
+  assert.match(decoded, /YouTube-Videos/u);
   assert.match(decoded, /Podcast-Beiträge/u);
+  assert.match(decoded, /Patreon-Posts/u);
+  assert.match(decoded, /teils nur für Mitglieder lesbar/u);
   assert.match(decoded, /Nach eindeutigen Beiträgen/u);
   assert.match(decoded, /Nach Kapitelvorkommen/u);
   assert.match(decoded, /mehreren Kategorien und ein Kapitel mehreren Rubriken/u);
@@ -101,11 +110,12 @@ test('Statistikseite: Produktionsbuild zeigt öffentliche Zahlen, Einstieg und C
 
   await writeFile(join(dataDir, FILES.rss), '[]');
   await writeFile(join(dataDir, FILES.videos), JSON.stringify({ complete: true, videos: [] }));
+  await writeFile(join(dataDir, FILES.patreon), JSON.stringify({ version: 1, posts: [] }));
   await build(directory);
   const empty = await readFile(join(directory, 'docs/statistiken/index.html'), 'utf8');
   assert.match(empty, /Keine Kategorien zugeordnet/u);
   assert.match(empty, /Keine Rubriken zugeordnet/u);
-  assert.equal((empty.match(/class="value"[^>]*>0<\/p>/gu) ?? []).length, 3);
+  assert.equal((empty.match(/class="value"[^>]*>0<\/p>/gu) ?? []).length, 4);
 
   await rm(join(dataDir, FILES.rss));
   await assert.rejects(build(directory), error => {

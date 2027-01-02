@@ -7,7 +7,7 @@ Macht gesprochene Kapitel aus lokalen Veröffentlichungen über wiederkehrende R
 ## Requirements
 
 ### Requirement: Kapitel veröffentlichungsbezogen erhalten
-Der Aggregator SHALL tatsächlich verfügbare Kapitel der importierten Retrokompott-RSS- und Patreon-Apify-Veröffentlichungen mit Titel und Startsekunde an der jeweiligen Version im Aggregat ausgeben. Kapitel aus dem früheren Patreon-RSS-Bestand MUST NOT übernommen werden.
+Der Aggregator SHALL tatsächlich verfügbare Kapitel der importierten Retrokompott-RSS- und Patreon-Apify-Veröffentlichungen einschließlich Kapitelmarken aus deren HTML-Inhalt mit Titel und Startsekunde an der jeweiligen Version im Aggregat ausgeben. Kapitel aus dem früheren Patreon-RSS-Bestand MUST NOT übernommen werden.
 
 #### Scenario: Beitrag mit mehreren Veröffentlichungen
 - **WHEN** ein Beitrag mehrere Versionen enthält und nur eine davon Kapitel besitzt

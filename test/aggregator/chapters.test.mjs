@@ -8,8 +8,8 @@ async function loadChapters(t) {
   let rules;
   try {
     [episodes, rules] = await Promise.all([
-      readFile(new URL('../../src/data/retrokompott-rss-feed.json', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/data/retrokompott-rubriken.json', import.meta.url), 'utf8'),
+      readFile(new URL('../../src/data/fetch/retrokompott-rss-feed.json', import.meta.url), 'utf8'),
+      readFile(new URL('../../src/data/merge/retrokompott-rubriken.json', import.meta.url), 'utf8'),
     ]);
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
